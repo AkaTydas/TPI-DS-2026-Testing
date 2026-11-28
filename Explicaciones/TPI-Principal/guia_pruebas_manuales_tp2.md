@@ -218,20 +218,51 @@ Con el stack real de 6 módulos esto se prueba en vivo **apagando un módulo de 
 
 ---
 
-### Bloque J — Scheduler Automático (`RF-9.8`, `RF-9.9`, `RF-9.11`) y Observabilidad (`RNF-14`)
-1. **Correlación de logs (`RNF-14`):**
-   * En la sección 1 del frontend poné un `X-Request-Id` manual (ej: `prueba-pablo-gabi-01`) y creá una reserva.
-   * Buscalo en los logs JSON de M9 y en los otros módulos:
+### Bloque J — Scheduler Automático (`RF-9.8`, `RF-9.9`, `RF-9.11`) y Correlación de Logs (`RNF-14`)
+
+Este bloque prueba **dos cosas muy concretas** usando el mismo Docker que ya tenés levantado (sin abrir otras terminales):
+
+#### J.1 — Trazabilidad cruzada con `X-Request-Id` (`RNF-14`)
+Sirve para comprobar que si seguís una operación con un ID propio, podés rastrear qué pasó en M9 y en los otros módulos.
+1. En el frontend, tocá el botón de sesión arriba a la derecha → desplegá **"Generar token local con jwks-mock y X-Request-Id"** → escribí `prueba-pablo-01` en **`X-Request-Id manual (opc.)`** → cerrá el modal.
+2. Creá una reserva cualquiera (`+2 hs`).
+3. En tu terminal corré:
+   ```bash
+   docker compose -f docker-compose.pruebas.yml logs m9-backend m2-clientes m7-tarifas | grep prueba-pablo-01
+   ```
+   **Esperado:** Aparece el mismo ID `prueba-pablo-01` en los logs JSON estructurados de M9 y en las consultas que M9 les envió a M2 y M7. *(Cuando termines, borrá el campo `X-Request-Id manual` para que vuelva a autogenerar UUIDs).*
+
+---
+
+#### J.2 — Scheduler Automático (`RF-9.8`, `RF-9.9`, `RF-9.11`) en 90 segundos
+**Qué es:** M9 tiene un reloj interno que corre solo cada **30 segundos** y hace 3 tareas automáticas sin que nadie apriete ningún botón:
+* **Recordatorio (`RF-9.8`):** si a una reserva `CONFIRMADA` le faltan **≤ 60 min**, manda sola el mail de recordatorio a M8 (una sola vez).
+* **Activación automática (`RF-9.9`):** si le faltan **≤ 20 min**, llama sola a **M5-G4** para buscar conductor.
+* **Vencimiento automático (`RF-9.11`):** si ya pasó la hora del viaje (`fecha_hora < NOW()`) y nunca se activó en M5, la pasa sola a **`VENCIDA`** y avisa a M8.
+
+**Cómo probar las 3 cosas en vivo en tu Docker actual:**
+
+1. **Probar Recordatorio automático (`RF-9.8`):**
+   * En el frontend (con `JWT CLIENTE ACTIVO`), creá una reserva usando el botón **`⚡ En 40 min`** (como 40 ≤ 60 min, ya entra sola en ventana de recordatorio).
+   * Copiá su UUID (`<UUID_1>`).
+   * **Esperá 30 segundos** y mirá **Mailpit (`http://localhost:8025/`)** → te tiene que caer solo un correo nuevo **"Recordatorio de tu reserva programada"** generado por **M8-G10** (y en el historial de la reserva aparece `RESERVA_RECORDATORIO`).
+
+2. **Probar Activación automática en M5 (`RF-9.9`):**
+   * Como la API no deja crear una reserva a 10 minutos vista (exige mín. 30 min), le adelantamos la hora en Postgres a `<UUID_1>` para simular que el reloj avanzó y faltan 10 minutos:
      ```bash
-     docker compose -f docker-compose.pruebas.yml logs m9-backend m2-clientes m7-tarifas | grep prueba-pablo-gabi-01
+     docker exec -i pruebas-integracion-m9-db-1 psql -U postgres -d m9_reservas -c "UPDATE reservas SET fecha_hora = NOW() + INTERVAL '10 minutes' WHERE id = '<UUID_1>';"
      ```
-   * **Esperado:** Trazabilidad cruzada del mismo `requestId` entre M9 y los otros servicios.
-2. **Scheduler acelerado (`RF-9.8` / `RF-9.9` / `RF-9.11`):**
-   * En Modo 2 (o agregando temporalmente estas env vars en `m9-backend`), corré con:
+   * **Esperá 30 segundos** y tocá **↻ Actualizar** en el frontend → la reserva pasa sola a mostrar **`Despacho enviado`** con un `solicitudDespachoId` real creado en **M5-G4** (sin que ningún operador haya apretado *Activar*).
+
+3. **Probar Vencimiento automático (`RF-9.11`):**
+   * Creá otra reserva nueva `+2 hs` y copiá su UUID (`<UUID_2>`).
+   * Simulá en Postgres que ya pasó la hora del viaje sin despacharse:
      ```bash
-     SCHEDULER_INTERVAL_MS=5000 RECORDATORIO_VENTANA_MINUTOS=180 ACTIVACION_VENTANA_MINUTOS=120 npm run dev
+     docker exec -i pruebas-integracion-m9-db-1 psql -U postgres -d m9_reservas -c "UPDATE reservas SET fecha_hora = NOW() - INTERVAL '5 minutes' WHERE id = '<UUID_2>';"
      ```
-   * Creá una reserva `+2 hs`: en 5-10s se dispara automáticamente `RESERVA_RECORDATORIO` (una sola vez, setea `recordatorioEnviadoEn`) y la activación hacia M5.
-   * Si insertás en Postgres una reserva `CONFIRMADA` con `fecha_hora = NOW() - INTERVAL '5 minutes'` y `solicitud_despacho_id IS NULL`, en 5s el scheduler la vence automáticamente (`VENCIDA`) y emite `reserva.vencida`.
-3. **Grafana / Tempo / Loki (Observabilidad 5to año):**
-   * Si levantás `docker-compose.otel.yml` o `docker-compose.integrado.yml` en `2026-08-TPI`, abrí **http://localhost:3005/** (`admin` / `admin`) → Dashboard **`M9 - Reservas de Viajes`** para ver métricas (`reservas_creadas_total`, `reservas_cancelaciones_total`, latencias), trazas y logs en Loki.
+   * **Esperá 30 segundos** y tocá **↻ Actualizar** en el frontend → cambia sola a **`⌛ Vencida`** y en **Mailpit (`http://localhost:8025/`)** te cae el mail **"Reserva vencida sin disponibilidad"** de **M8-G10**.
+
+---
+
+#### J.3 — Observabilidad Grafana / Tempo / Loki *(opcional)*
+El `docker-compose.pruebas.yml` no incluye Grafana para no comerte más RAM. Si querés ver los dashboards de métricas y trazas de 5to año, se levanta aparte `docker compose -f docker-compose.otel.yml up -d` desde `2026-08-TPI` y se abre **http://localhost:3005/** (`admin` / `admin`) → Dashboard **`M9 - Reservas de Viajes`**.
