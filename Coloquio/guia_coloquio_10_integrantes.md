@@ -6,13 +6,23 @@
 
 ## 1. Encuadre del Coloquio y Dinámica de Tiempos
 
-Según el documento oficial `Trabajo Práctico Final (Presentación y coloquio).pdf`:
+Según el documento oficial `Trabajo Práctico Final (Presentación y coloquio).pdf` (con el ajuste real de cursado):
 
-- **Orden de exposición:** El **Grupo 8** expone **5.º de 16** (después de G2, G10, G11 y G13). Pasamos **temprano el primer día**: el tribunal va a estar atento y puede pedir abrir el código fuente en vivo.
-- **Regla de oro previa:** *"El entorno de ejecución, los servicios y los datos de prueba deberán estar preparados antes de iniciar la presentación."* Mientras expone el Grupo 4, ya tenemos que tener Docker/BD/Redis/RabbitMQ/Frontend levantados, tokens listos y la pestaña de VS Code ordenada.
+- **Orden de exposición real:** El **Grupo 8** expone **3.º** (porque evalúan **dos profesores en paralelo**, aunque el PDF listaba 5.º de 16). Pasamos **temprano el primer día**: el tribunal va a estar atento y puede pedir abrir el código fuente en vivo.
+- **Regla de oro previa:** *"El entorno de ejecución, los servicios y los datos de prueba deberán estar preparados antes de iniciar la presentación."* Apenas arranca la clase (mientras pasan los Grupos 1 y 2), ya tenemos que tener Docker/BD/Redis/RabbitMQ/Frontend levantados, tokens listos y la pestaña de VS Code ordenada.
 - **Dos instancias integradas en una misma pasada:**
   1. **Presentación grupal:** explicar alcance + requerimientos funcionales (RF) y demostrar todo ejecutando en vivo (UI / API + integraciones).
   2. **Coloquio individual:** *"Todos los integrantes deberán demostrar y explicar técnicamente, como mínimo, una funcionalidad del módulo, recorriendo el flujo completo de ejecución: API → Negocio → Persistencia → Servicios e infraestructura → Integración."*
+
+### Kit de Estudio del Coloquio (Accesos Rápidos)
+
+Si recién agarrás el proyecto o querés repasar algún concepto antes de estudiar tu turno, tenés todo conectado desde acá:
+
+- [mapa_arquitectura_final.html](./mapa_arquitectura_final.html) — **Mapa visual interactivo** (filtrable por tu Turno 1..10 o por flujo end-to-end).
+- [glosario_tecnico_y_archivos_m9.md](./glosario_tecnico_y_archivos_m9.md) — **Glosario de conceptos en criollo** + anatomía archivo por archivo de `2026-08-TPI`.
+- [chuleta_comandos_coloquio.md](./chuleta_comandos_coloquio.md) — **Comandos Docker, NPM, Plan B en `curl`** e inspección de PostgreSQL, Redis y RabbitMQ.
+- [explicacion_avance_tp3.md](../Explicaciones/TPI-Principal/explicacion_avance_tp3.md) — **Resumen de lo nuevo en TP3** (`DB_SSL`, HSTS, `/config`, PKCE `S256`, M7 `409`/`422`, Playwright E2E).
+- [explicacion_commits_auditoria_tp2.md](../Explicaciones/TPI-Principal/explicacion_commits_auditoria_tp2.md) — **Detalle de auditoría y hardening de TP2** (locks, anti-IDOR, M2M, scheduler, RabbitMQ).
 
 ### Dos ritmos de presentación
 
@@ -88,6 +98,13 @@ Según el documento oficial `Trabajo Práctico Final (Presentación y coloquio).
 3. **¿La reserva nace `PENDIENTE` o `CONFIRMADA`?**
    - *Respuesta:* Si M2 aprueba la cuenta, M4 aprueba cobertura y M7 devuelve cotización sin caída, nace confirmada inmediatamente (`CONFIRMADA`); además queda registrada en `historial_reservas`.
 
+#### 7. Material de profundización (Explicaciones y Glosario)
+- [explicacion_commits_alineacion_g9.md](../Explicaciones/TPI-Principal/explicacion_commits_alineacion_g9.md) — Contrato unificado de `POST /reservas` (`RespuestaCreacion`), validaciones e idempotencia compartida con G9.
+- [explicacion_integracion_real_y_frontend.md](../Explicaciones/TPI-Principal/explicacion_integracion_real_y_frontend.md) — Cómo M9 se adapta a los contratos reales de M2, M4 y M7 al crear una reserva.
+- [explicacion_commits_auditoria_tp2.md](../Explicaciones/TPI-Principal/explicacion_commits_auditoria_tp2.md) — Hardening de validaciones (origen ≠ destino, UUID, locks de creación).
+- [glosario_tecnico_y_archivos_m9.md](./glosario_tecnico_y_archivos_m9.md) — Conceptos de **Bloque A** (REST/Zod/Status), **Bloque D** (PostgreSQL/SQL parametrizado) y **Bloque G** (Idempotencia).
+- [chuleta_comandos_coloquio.md](./chuleta_comandos_coloquio.md) — **Bloque 2 `curl`** para demostrar `201`, `200` idempotente y `409` en terminal.
+
 ---
 
 ### Turno 2 — Gabi (`Maciel Sanchez, Gabriel Angel`) — Seguridad Keycloak (M1), RBAC, M2M, `GET /config` y PKCE
@@ -127,6 +144,13 @@ Según el documento oficial `Trabajo Práctico Final (Presentación y coloquio).
    - *Respuesta:* Porque el navegador es un cliente público y no puede guardar un `client_secret` seguro; PKCE protege el código de autorización mediante un `code_verifier` / `code_challenge` SHA-256 generado en Web Crypto.
 3. **¿Un service account cualquiera (`clientes-be`) puede activar una reserva o recibir webhook?**
    - *Respuesta:* No, `reservationRoutes.ts` (L71 y L78) aplica mínimo privilegio: activar permite `solicitud-be`/`OPERADOR` y el webhook `/despacho` excluye a `clientes-be`.
+
+#### 7. Material de profundización (Explicaciones y Glosario)
+- [Tarea_Keycloack.md](../Explicaciones/TPI-Principal/Tarea_Keycloack.md) — Explicación paso a paso de la integración con Keycloak JWKS `RS256` y resolución de roles.
+- [explicacion_commits_auditoria_tp2.md](../Explicaciones/TPI-Principal/explicacion_commits_auditoria_tp2.md) — Blindaje RBAC de mínimo privilegio (`*-be`) y tokens M2M `client_credentials` (`serviceToken.ts`).
+- [explicacion_avance_tp3.md](../Explicaciones/TPI-Principal/explicacion_avance_tp3.md) — Endpoint público `GET /config`, login web OIDC Authorization Code + PKCE (`S256`) y `trust proxy`/HSTS.
+- [tarea_1.md](../Explicaciones/TPI-Principal/tarea_1.md) — Buenas prácticas de higiene de repositorio y gestión de secretos (`RNF-06`).
+- [glosario_tecnico_y_archivos_m9.md](./glosario_tecnico_y_archivos_m9.md) — **Bloque C** completo (JWT, `RS256` vs `HS256`, JWKS, RBAC, M2M, PKCE `S256` y HSTS).
 
 ---
 
@@ -173,6 +197,13 @@ Según el documento oficial `Trabajo Práctico Final (Presentación y coloquio).
 3. **¿Cómo evitan acoplar M9 si otro grupo cambia una URL?**
    - *Respuesta:* Cada cliente (`M2Client`, `M4Client`, `M7Client`) encapsula su ruta y adapta su payload/DTO desde variables de entorno (`M2_CLIENTES_URL`, etc.), sin ensuciar `ReservationService`.
 
+#### 7. Material de profundización (Explicaciones y Glosario)
+- [informe_resiliencia_circuit_breaker-Fabricio.md](../Explicaciones/TPI-Principal/informe_resiliencia_circuit_breaker-Fabricio.md) — Diseño de Circuit Breaker con `opossum`, umbrales de fallo, timeouts y backoff exponencial.
+- [tarea_3.md](../Explicaciones/TPI-Principal/tarea_3.md) — Por qué se eliminaron fallbacks silenciosos hacia respuestas `503` controladas cuando cae una dependencia obligatoria.
+- [explicacion_integracion_real_y_frontend.md](../Explicaciones/TPI-Principal/explicacion_integracion_real_y_frontend.md) — Adaptación de clientes M2, M4 y M7 a los endpoints reales del consorcio.
+- [Observaciones-Fabricio.md](../Explicaciones/TPI-Principal/Observaciones-Fabricio.md) — Notas técnicas y criterios de revisión de la arquitectura HTTP.
+- [glosario_tecnico_y_archivos_m9.md](./glosario_tecnico_y_archivos_m9.md) — **Bloque E** (Caché Redis TTL 10 min en M7) y **Bloque G** (Circuit Breaker `opossum`, `AbortController`, backoff).
+
 ---
 
 ### Turno 4 — Gianna ("Kiara") (`Rosin, Gianna Florencia`) — Consulta por ID (`GET /reservas/:id`), Caché Redis TTL 60s y Anti-IDOR
@@ -215,6 +246,12 @@ Según el documento oficial `Trabajo Práctico Final (Presentación y coloquio).
    - *Respuesta:* No lee datos viejos porque las operaciones de escritura llaman a `redisClient.del` para invalidar la clave de caché inmediatamente.
 3. **¿Por qué un `CONDUCTOR` sí puede ver la reserva una vez activada?**
    - *Respuesta:* Porque en ese momento M9 ya generó la solicitud en M5 (`solicitudDespachoId`) o pasó a `ACTIVADA`, y el chofer necesita los datos de origen/destino para tomar el viaje.
+
+#### 7. Material de profundización (Explicaciones y Glosario)
+- [tarea_4_permiso_conductor.md](../Explicaciones/TPI-Principal/tarea_4_permiso_conductor.md) — Explicación específica de la regla `CONDUCTOR` en `GET /reservas/:id` (`403` antes de activar → `200` después).
+- [explicacion_commits_auditoria_tp2.md](../Explicaciones/TPI-Principal/explicacion_commits_auditoria_tp2.md) — Controles Anti-IDOR por `sub`, validación estricta de UUID y caché Redis con invalidación.
+- [guia_pruebas_manuales_tp2.md](../Explicaciones/TPI-Principal/guia_pruebas_manuales_tp2.md) — Secuencia práctica paso a paso para demostrar el paso `403 → 200` del rol `CONDUCTOR`.
+- [glosario_tecnico_y_archivos_m9.md](./glosario_tecnico_y_archivos_m9.md) — **Bloque C** (Anti-IDOR) y **Bloque E** (Cache-Aside Redis TTL 60s + `del()`).
 
 ---
 
@@ -262,6 +299,12 @@ Según el documento oficial `Trabajo Práctico Final (Presentación y coloquio).
    - *Respuesta:* `healthCheck` invoca `rabbitClient.ensureConnected()` (`src/config/rabbitmq.ts` L16), que reintenta conectarse respetando un cooldown de 3000 ms para no saturar el broker.
 3. **¿Cómo distinguen un error de validación de esquema de un error de negocio en `errorHandler.ts`?**
    - *Respuesta:* `errorHandler` verifica `instanceof ZodError` (L14 → `400`), `instanceof SyntaxError` para JSON mal formado (L25 → `400`) y `instanceof AppError` (L35 → status de negocio como `403`/`404`/`409`/`422`).
+
+#### 7. Material de profundización (Explicaciones y Glosario)
+- [explicacion_commits_auditoria_tp2.md](../Explicaciones/TPI-Principal/explicacion_commits_auditoria_tp2.md) — Implementación del logger estructurado JSON (`logger.ts`) y correlación de trazas.
+- [explicacion_avance_tp3.md](../Explicaciones/TPI-Principal/explicacion_avance_tp3.md) — Reconexión automática de RabbitMQ (`ensureConnected`) invocada desde `GET /health`.
+- [explicacion_commits_alineacion_g9.md](../Explicaciones/TPI-Principal/explicacion_commits_alineacion_g9.md) — Estándares REST (`DS-04`), paginación y formato unificado de errores en español (`{ codigo, mensaje, detalle }`).
+- [glosario_tecnico_y_archivos_m9.md](./glosario_tecnico_y_archivos_m9.md) — **Bloque A** (Headers `DS-04`, `X-Request-Id`) y **Bloque H** (OpenTelemetry, métricas de negocio y `/health`).
 
 ---
 
@@ -311,6 +354,12 @@ Según el documento oficial `Trabajo Práctico Final (Presentación y coloquio).
 3. **¿Cómo evitan que un `PATCH` pise una cancelación que ocurrió 5 ms antes?**
    - *Respuesta:* Combinando dos capas: lock distribuido por reserva en Redis (`acquireLock` L349) + `actualizarCondicional` en PostgreSQL verificando el estado esperado en el `WHERE`.
 
+#### 7. Material de profundización (Explicaciones y Glosario)
+- [explicacion_commits_auditoria_tp2.md](../Explicaciones/TPI-Principal/explicacion_commits_auditoria_tp2.md) — Corrección de bugs de `PATCH`, locks de escritura en Redis y `actualizarCondicional` en PostgreSQL.
+- [explicacion_avance_tp3.md](../Explicaciones/TPI-Principal/explicacion_avance_tp3.md) — Fix de reprogramación en el modal frontend (`dataset.initialValue`) para cambiar solo vehículo o zona horaria.
+- [guia_pruebas_manuales_tp2.md](../Explicaciones/TPI-Principal/guia_pruebas_manuales_tp2.md) — Casos de prueba de modificación (`PATCH`), cuerpo vacío (`400`) y conflicto tras activación (`409`).
+- [glosario_tecnico_y_archivos_m9.md](./glosario_tecnico_y_archivos_m9.md) — **Bloque D** (`UPDATE` condicional/OCC y auditoría `valorAnterior`/`valorNuevo`) y **Bloque E** (Locks Redis).
+
 ---
 
 ### Turno 7 — Teo (`Lopez, Mateo Jeremias`) — Cancelación, Cargo Tardío M7 (`RF-9.7`), Frontend (`Vista Cliente` / `Consola QA`) y E2E Playwright
@@ -354,6 +403,13 @@ Según el documento oficial `Trabajo Práctico Final (Presentación y coloquio).
 3. **¿Cómo prueban el Frontend si usa `fetch` real?**
    - *Respuesta:* Con Playwright (`tests/e2e/reservas.spec.ts`) levantando `tests/e2e/e2e-server.ts` (mock JWKS en `:18080` + app M9 real en `:18089`) y validando crear, reprogramar, cancelar, activar y Consola QA en Chromium real.
 
+#### 7. Material de profundización (Explicaciones y Glosario)
+- [Tarea 10 TP2.md](../Explicaciones/TPI-Principal/Tarea%2010%20TP2.md) — Reglas originales de cancelación financiera tardía (`RF-9.7`) e integración con M7 y auditoría (`RF-9.12`).
+- [explicacion_avance_tp3.md](../Explicaciones/TPI-Principal/explicacion_avance_tp3.md) — Tolerancia no bloqueante `409`/`422` en `M7Client.procesarCancelacion` y detalles de la suite E2E Playwright (`E2E-1`..`E2E-5`).
+- [documentacion_frontend_y_guia_diseno.md](../Explicaciones/TPI-Principal/documentacion_frontend_y_guia_diseno.md) — Guía completa del frontend (`public/`), selectores DOM protegidos para tu rediseño sin romper Playwright.
+- [explicacion_integracion_real_y_frontend.md](../Explicaciones/TPI-Principal/explicacion_integracion_real_y_frontend.md) — Diseño de `Vista Cliente` y `Consola QA` (`⚡ 2x Cancelar`).
+- [glosario_tecnico_y_archivos_m9.md](./glosario_tecnico_y_archivos_m9.md) — **Bloque E** (Locks Redis + script Lua), **Bloque G** (M7 `409`/`422`) y **Bloque H** (Jest vs Playwright).
+
 ---
 
 ### Turno 8 — Gus (`López, Gustavo Javier`) — Hilo Conductor 2, Activación Manual hacia M5 (`POST /reservas/:id/activar`) & Cloud Readiness
@@ -394,6 +450,13 @@ Según el documento oficial `Trabajo Práctico Final (Presentación y coloquio).
    - *Respuesta:* Depende de la respuesta de M5 / webhook: al enviar despacho guarda `solicitudDespachoId` inmediatamente y el webhook de M5 confirma `ACTIVADA` o `VENCIDA` si no hubo conductor.
 3. **¿Qué necesitaron cambiar en código para llevar PostgreSQL a un proveedor cloud?**
    - *Respuesta:* Solo parametrizar SSL en `src/config/database.ts` (`DB_SSL` / `sslmode=require` y `connectionTimeoutMillis` de 5000 ms) y `trust proxy` en `src/app.ts`; no hay nada hardcodeado.
+
+#### 7. Material de profundización (Explicaciones y Glosario)
+- [explicacion_commits_alineacion_g9.md](../Explicaciones/TPI-Principal/explicacion_commits_alineacion_g9.md) — Cambio de respuesta de activación al objeto `ReservaDTO` completo para compatibilidad con G9 y M5.
+- [explicacion_commits_auditoria_tp2.md](../Explicaciones/TPI-Principal/explicacion_commits_auditoria_tp2.md) — Hardening de concurrencia en activación (`acquireLock` Redis + `actualizarCondicional`).
+- [explicacion_avance_tp3.md](../Explicaciones/TPI-Principal/explicacion_avance_tp3.md) — Preparación Cloud en PostgreSQL (`DB_SSL`, `sslmode=require`, timeout 5s) y variables de entorno externas.
+- [explicacion_integracion_real_y_frontend.md](../Explicaciones/TPI-Principal/explicacion_integracion_real_y_frontend.md) — Contrato real con M5 (`POST /solicitudes/desde-reserva` con `Idempotency-Key`).
+- [glosario_tecnico_y_archivos_m9.md](./glosario_tecnico_y_archivos_m9.md) — **Bloque D** (`DB_SSL`), **Bloque E** (Lock Redis) y **Bloque G** (`Idempotency-Key`).
 
 ---
 
@@ -440,6 +503,11 @@ Según el documento oficial `Trabajo Práctico Final (Presentación y coloquio).
    - *Respuesta:* No; `ReservationService.consultarHistorial` (`L726`) chequea el `sub` igual que en `obtenerPorId`.
 3. **¿Cómo aseguran que el historial sea realmente auditable?**
    - *Respuesta:* `HistoryRepository` solo expone `registrar` (INSERT) y `listarPorReserva` (SELECT); no existen métodos ni endpoints `UPDATE`/`DELETE` sobre `historial_reservas`.
+
+#### 7. Material de profundización (Explicaciones y Glosario)
+- [explicacion_commits_auditoria_tp2.md](../Explicaciones/TPI-Principal/explicacion_commits_auditoria_tp2.md) — Máquina de estados del webhook de despacho (`CONFIRMADA → ACTIVADA/VENCIDA`) y corrección de mapeo en `HistoryRepository`.
+- [guia_pruebas_manuales_tp2.md](../Explicaciones/TPI-Principal/guia_pruebas_manuales_tp2.md) — Secuencia práctica para disparar webhook idempotente e inspeccionar el historial completo.
+- [glosario_tecnico_y_archivos_m9.md](./glosario_tecnico_y_archivos_m9.md) — **Bloque D** (Auditoría Inmutable *append-only* en `historial_reservas`) y **Bloque G** (Webhook idempotente y máquina de estados).
 
 ---
 
@@ -489,11 +557,17 @@ Según el documento oficial `Trabajo Práctico Final (Presentación y coloquio).
 3. **¿Qué pasa si M8 no está escuchando la cola o el broker se desconectó?**
    - *Respuesta:* `M8Client.notificarEvento` evalúa el retorno booleano de `publishEvent` (`L91`) y puede caer al endpoint HTTP `POST /api/v1/eventos`, mientras `/health` intenta reconectar RabbitMQ mediante `ensureConnected()`.
 
+#### 7. Material de profundización (Explicaciones y Glosario)
+- [explicacion_commits_auditoria_tp2.md](../Explicaciones/TPI-Principal/explicacion_commits_auditoria_tp2.md) — Implementación de recordatorios `RF-9.8`, auto-expiración `RF-9.11` y corrección del doble envío en RabbitMQ + cierre limpio (*graceful shutdown*).
+- [explicacion_avance_tp3.md](../Explicaciones/TPI-Principal/explicacion_avance_tp3.md) — Reconexión automática de RabbitMQ (`RabbitMQManager.ensureConnected`) con cooldown de 3000 ms desde `/health`.
+- [explicacion_integracion_real_y_frontend.md](../Explicaciones/TPI-Principal/explicacion_integracion_real_y_frontend.md) — Formato real `EventoEntrada` camelCase hacia M8 Notificaciones.
+- [glosario_tecnico_y_archivos_m9.md](./glosario_tecnico_y_archivos_m9.md) — **Bloque F** completo (RabbitMQ, `reservas.events`, `routingKey`, `evento_id` UUID y `ReservationScheduler`).
+
 ---
 
 ## 4. Chuleta de Emergencia para Hilos Conductores (Pablo y Gus)
 
-Si el tribunal dispara una pregunta cruzada o le pregunta a alguien sobre otro archivo, usen esta tabla para **abrir el archivo exacto en 3 segundos**:
+Si el tribunal dispara una pregunta cruzada o le pregunta a alguien sobre otro archivo, usen esta tabla para **abrir el archivo exacto en 3 segundos** (y para ampliar cualquier concepto o comando en vivo, abran [glosario_tecnico_y_archivos_m9.md](./glosario_tecnico_y_archivos_m9.md), [mapa_arquitectura_final.html](./mapa_arquitectura_final.html) o [chuleta_comandos_coloquio.md](./chuleta_comandos_coloquio.md)):
 
 | Si el profe pregunta... | Archivo a abrir | Símbolo / Línea exacta | Respuesta directa en 1 oración |
 | :--- | :--- | :--- | :--- |

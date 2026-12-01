@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mapa Interactivo de Arquitectura — Módulo 9 (Grupo 8)</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-panel: #121a2f;
+      --bg-card: #18223d;
+      --bg-card-hover: #202d50;
+      --bg-chip: #1e2947;
+      --border: #2c3b63;
+      --border-strong: #4f6cb0;
+      --text: #eef2ff;
+      --text-muted: #9fb0d6;
+      --text-soft: #7b8db8;
+      --accent: #60a5fa;
+      --accent-2: #a78bfa;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --err: #f87171;
+      --amqp: #fb923c;
+      --sql: #38bdf8;
+      --redis: #f43f5e;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --layer-bg: rgba(18, 26, 47, 0.72);
+    }
+
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --bg-panel: #ffffff;
+      --bg-card: #f8fafc;
+      --bg-card-hover: #eff6ff;
+      --bg-chip: #e2e8f0;
+      --border: #cbd5e1;
+      --border-strong: #2563eb;
+      --text: #0f172a;
+      --text-muted: #334155;
+      --text-soft: #64748b;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --ok: #059669;
+      --warn: #d97706;
+      --err: #dc2626;
+      --amqp: #ea580c;
+      --sql: #0284c7;
+      --redis: #e11d48;
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+      --layer-bg: rgba(255, 255, 255, 0.92);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    header.topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .topbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      max-width: 1700px;
+      margin: 0 auto;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .controls-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .search-input {
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.85rem;
+      min-width: 240px;
+      outline: none;
+    }
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      background: var(--bg-chip);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover {
+      border-color: var(--accent);
+      background: var(--bg-card-hover);
+    }
+    .btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .filters-bar {
+      max-width: 1700px;
+      margin: 10px auto 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .filter-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-soft);
+      font-weight: 700;
+      min-width: 96px;
+    }
+
+    .pill {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pill:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+    .pill.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+    .pill.turn-pill.active {
+      background: var(--accent-2);
+      border-color: var(--accent-2);
+    }
+
+    .main-grid {
+      max-width: 1700px;
+      margin: 14px auto 32px;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 390px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 1180px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .canvas-wrap {
+      position: relative;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      overflow-x: auto;
+      overflow-y: visible;
+    }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      padding: 8px 12px;
+      margin-bottom: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      position: relative;
+      z-index: 3;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .diagram-stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 50px;
+      padding: 6px 4px 14px;
+    }
+
+    svg#connectionsSvg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+      overflow: visible;
+    }
+
+    .layer-box {
+      position: relative;
+      z-index: 1;
+      background: var(--layer-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px 18px;
+    }
+
+    .layer-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .layer-title {
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+    }
+
+    .layer-sub {
+      font-size: 0.74rem;
+      color: var(--text-soft);
+    }
+
+    .nodes-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 16px;
+    }
+
+    .node-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 11px;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, opacity 0.18s ease, box-shadow 0.14s ease;
+      position: relative;
+      z-index: 2;
+      min-width: 0;
+    }
+
+    .node-card:hover {
+      transform: translateY(-2px);
+      background: var(--bg-card-hover);
+      border-color: var(--accent);
+    }
+
+    .node-card.selected {
+      border-color: var(--warn);
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35);
+      background: var(--bg-card-hover);
+    }
+
+    .node-card.highlighted {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.28);
+    }
+
+    .node-card.dimmed {
+      opacity: 0.24;
+    }
+
+    .node-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .node-name {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .node-badge {
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--bg-chip);
+      color: var(--text-muted);
+      white-space: nowrap;
+      border: 1px solid var(--border);
+    }
+
+    .node-file {
+      font-size: 0.71rem;
+      color: var(--accent);
+      margin-bottom: 4px;
+      word-break: break-word;
+    }
+
+    .node-short {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .node-turns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 6px;
+    }
+
+    .turn-tag {
+      font-size: 0.64rem;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(167, 139, 250, 0.16);
+      color: var(--accent-2);
+      border: 1px solid rgba(167, 139, 250, 0.35);
+    }
+
+    aside.inspector {
+      position: sticky;
+      top: 132px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      max-height: calc(100vh - 150px);
+      overflow-y: auto;
+    }
+
+    @media (max-width: 1180px) {
+      aside.inspector {
+        position: static;
+        max-height: none;
+      }
+    }
+
+    .inspector h2 {
+      margin: 0 0 4px;
+      font-size: 1.05rem;
+    }
+
+    .inspector-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .meta-chip {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--bg-chip);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .sec-block {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .sec-block h3 {
+      margin: 0 0 6px;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+    }
+
+    .sec-block p {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--text);
+    }
+
+    .sec-block ul {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .sec-block li {
+      margin-bottom: 4px;
+    }
+
+    .why-box {
+      background: rgba(52, 211, 153, 0.1);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 0.82rem;
+      color: var(--text);
+    }
+
+    .jump-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .jump-btn {
+      font-size: 0.74rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .jump-btn:hover {
+      border-color: var(--accent);
+      background: var(--bg-card-hover);
+    }
+
+    .flow-banner {
+      background: rgba(96, 165, 250, 0.12);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      border-radius: 10px;
+      padding: 9px 12px;
+      margin-bottom: 12px;
+      font-size: 0.82rem;
+      display: none;
+      position: relative;
+      z-index: 3;
+    }
+    .flow-banner.visible {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <h1>🗺️ Mapa Interactivo de Arquitectura — M9 Reservas (Grupo 8)</h1>
+        <p>Hacé clic en cualquier caja para ver archivos, funciones exactas, conexiones y cómo defenderla en el coloquio.</p>
+      </div>
+      <div class="controls-right">
+        <input id="searchInput" class="search-input" type="search" placeholder="Buscar archivo, módulo o concepto (ej: redis, pkce, m7)..." />
+        <button id="btnReset" class="btn" type="button">Vista completa</button>
+        <button id="btnToggleArrows" class="btn active" type="button">Flechas: ON</button>
+        <button id="btnTheme" class="btn" type="button">☀️ Modo claro</button>
+      </div>
+    </div>
+    <div class="filters-bar">
+      <div class="filter-group" id="flowFilters">
+        <span class="filter-label">Flujo E2E:</span>
+      </div>
+      <div class="filter-group" id="turnFilters">
+        <span class="filter-label">Turno coloquio:</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-grid">
+    <section class="canvas-wrap">
+      <div class="legend-bar">
+        <span class="legend-item"><span class="dot" style="background: var(--accent);"></span> HTTP / REST Síncrono</span>
+        <span class="legend-item"><span class="dot" style="background: var(--sql);"></span> PostgreSQL (SQL Parametrizado + SSL)</span>
+        <span class="legend-item"><span class="dot" style="background: var(--redis);"></span> Redis (Caché TTL + Locks NX/Lua)</span>
+        <span class="legend-item"><span class="dot" style="background: var(--amqp);"></span> RabbitMQ (AMQP Topic <code>reservas.events</code>)</span>
+        <span class="legend-item"><span class="dot" style="background: var(--accent-2);"></span> Seguridad OIDC / JWKS RS256</span>
+        <span class="legend-item"><span class="dot" style="background: var(--ok);"></span> Telemetría / Health / E2E</span>
+      </div>
+
+      <div id="flowBanner" class="flow-banner"></div>
+
+      <div id="diagramStage" class="diagram-stage">
+        <svg id="connectionsSvg" aria-hidden="true"></svg>
+        <!-- Layers rendered by JS -->
+      </div>
+    </section>
+
+    <aside class="inspector" id="inspectorPanel">
+      <div id="inspectorContent"></div>
+    </aside>
+  </main>
+
+  <script>
+    (function () {
+      const LAYERS = [
+        { id: 0, title: 'Capa 0 — Clientes, UI Web y Verificación Automatizada', sub: 'Navegador, Swagger OpenAPI y suites de testing' },
+        { id: 1, title: 'Capa 1 — Entrada Express y Middlewares Transversales', sub: 'Seguridad JWT RS256, trazabilidad X-Request-Id, HTTPS/HSTS y manejo de errores' },
+        { id: 2, title: 'Capa 2 — Rutas y Controladores', sub: 'Validación Zod, RBAC por endpoint, headers DS-04 y Swagger' },
+        { id: 3, title: 'Capa 3 — Servicios de Negocio y Scheduler', sub: 'Reglas de dominio, idempotencia, locks distribuidos, máquina de estados y ciclos cron' },
+        { id: 4, title: 'Capa 4 — Persistencia, Infraestructura y Observabilidad', sub: 'PostgreSQL propio, caché/locks Redis, broker RabbitMQ y OpenTelemetry' },
+        { id: 5, title: 'Capa 5 — Clientes HTTP Salientes y Ecosistema del Consorcio', sub: 'Circuit Breaker (opossum), token M2M y módulos M1, M2, M4, M5, M7, M8' }
+      ];
+
+      const NODES = [
+        // Capa 0
+        {
+          id: 'frontend',
+          layer: 0,
+          name: 'Frontend Web M9 (Vista Cliente + Consola QA)',
+          badge: 'HTML/JS',
+          file: 'public/index.html + public/app.js + public/styles.css',
+          short: 'Interfaz dual servida en GET / con login Keycloak PKCE S256 y consola técnica HTTP.',
+          turns: [2, 7],
+          flows: ['all', 'seguridad', 'crear', 'consultar', 'reprogramar', 'cancelar', 'activar'],
+          what: 'Es la pantalla web servida directamente por Express en "/". Tiene "Vista Cliente" para crear/reprogramar/cancelar viajes e historial, y "Consola QA" para inspeccionar headers, probar idempotencia (409), concurrencia (2x Cancelar / 2x Activar) y simular webhook M5.',
+          details: [
+            'public/app.js: loadPublicOidcConfig() consulta GET /config al iniciar',
+            'startKeycloakPkceLogin() y handleKeycloakCallbackIfPresent(): OIDC Authorization Code + PKCE S256',
+            'openRescheduleModal / handleClientPatch: usa dataset.initialValue para editar sin romper fechaHora',
+            'Modos #viewClient y #viewTech + 4 modales (#modalSession, #modalReschedule, #modalCancel, #modalHistory)'
+          ],
+          why: 'Cumple RNF-15 (UI responsiva sin necesidad de herramientas externas para demostrar en vivo) y en TP3 se conecta al Keycloak real mediante PKCE sin guardar secretos en el navegador.'
+        },
+        {
+          id: 'swagger',
+          layer: 0,
+          name: 'Swagger UI & Contrato OpenAPI',
+          badge: 'OpenAPI 3.1',
+          file: 'openapi.yaml + src/routes/docRoutes.ts',
+          short: 'Documentación interactiva en GET /docs y YAML crudo en GET /openapi.yaml.',
+          turns: [1, 5],
+          flows: ['all', 'crear', 'listar'],
+          what: 'Expone el contrato oficial unificado entre Grupo 8 y Grupo 9 para probar endpoints directamente desde el navegador.',
+          details: [
+            'src/routes/docRoutes.ts: GET /docs (swagger-ui-express) y GET /openapi.yaml',
+            'openapi.yaml: definición compartida de rutas, schemas, errores y headers DS-04'
+          ],
+          why: 'Garantiza intercambiabilidad entre módulos gemelos (G8 y G9) y permite a otros equipos integrar sin leer nuestro código fuente.'
+        },
+        {
+          id: 'tests',
+          layer: 0,
+          name: 'Suites Jest + Playwright E2E + k6',
+          badge: '119 Jest + 5 E2E',
+          file: 'tests/unit/* + tests/integration/* + tests/e2e/* + k6/*',
+          short: 'Pruebas unitarias, integración real, navegador Chromium E2E y carga k6.',
+          turns: [3, 7],
+          flows: ['all', 'cancelar'],
+          what: 'Valida automáticamente todo el backend y el frontend antes de cada entrega o cambio.',
+          details: [
+            'npm test: 16 suites / 119 tests pasando (unitarios + integración con Postgres/Redis/Rabbit)',
+            'tests/e2e/e2e-server.ts (JWKS mock :18080 + M9 :18089) + tests/e2e/reservas.spec.ts (E2E-1 a E2E-5)',
+            'k6/reservas-load.js + k6/jwks-mock.js + k6/openapi-mocks.js para estrés y pruebas locales'
+          ],
+          why: 'Cumple RNF-07 y el requisito de TP3 de pruebas E2E reales en navegador sobre flujos completos.'
+        },
+
+        // Capa 1
+        {
+          id: 'entry',
+          layer: 1,
+          name: 'Arranque, Express, Proxy & HSTS',
+          badge: 'Core HTTP',
+          file: 'src/index.ts + src/app.ts + src/config/env.ts',
+          short: 'Inicializa telemetría, Postgres, RabbitMQ, Scheduler y middlewares globales Express.',
+          turns: [1, 2, 8],
+          flows: ['all', 'seguridad', 'scheduler'],
+          what: 'Es la puerta de entrada del proceso Node.js. Configura CORS, límite JSON 100kb, carpeta estática public/, trust proxy y encabezado HSTS cuando corre detrás de HTTPS.',
+          details: [
+            'src/index.ts (L11–L48): db.initDb(), rabbitClient.connect(), ReservationScheduler.start(), gracefulShutdown',
+            'src/app.ts (L12–L28): createApp(), app.set("trust proxy", 1) y Strict-Transport-Security si req.secure o x-forwarded-proto === https',
+            'src/config/env.ts: variables tipadas (PORT, DB_SSL, KEYCLOAK_PUBLIC_URL, KEYCLOAK_FRONT_CLIENT_ID, URLs M2..M8)'
+          ],
+          why: 'Delega el cierre limpio de conexiones en SIGTERM/SIGINT (Docker) y deja la API preparada para proxies cloud con TLS (RNF-12 / RNF-18 / RNF-20).'
+        },
+        {
+          id: 'requestId',
+          layer: 1,
+          name: 'Trazabilidad X-Request-Id',
+          badge: 'Observabilidad',
+          file: 'src/middlewares/requestId.ts',
+          short: 'Asigna UUID por petición, lo devuelve en header y lo pega al span OpenTelemetry.',
+          turns: [5],
+          flows: ['all', 'listar'],
+          what: 'Si el cliente envía X-Request-Id lo conserva; si no, genera un UUID nuevo. Sirve para rastrear un error en logs, frontend y microservicios externos.',
+          details: [
+            'src/middlewares/requestId.ts (L7–L21): requestIdMiddleware',
+            'L15: adjunta request.id al span activo de OpenTelemetry'
+          ],
+          why: 'Permite correlación end-to-end entre navegador, M9, módulos externos y paneles de Grafana/Loki (RNF-14).'
+        },
+        {
+          id: 'auth',
+          layer: 1,
+          name: 'Middleware Auth JWKS RS256 & RBAC',
+          badge: 'Seguridad M1',
+          file: 'src/middlewares/auth.ts',
+          short: 'Verifica JWT con clave pública JWKS de Keycloak, normaliza roles y aplica mínimo privilegio.',
+          turns: [2, 8],
+          flows: ['all', 'seguridad', 'crear', 'consultar', 'listar', 'reprogramar', 'cancelar', 'activar'],
+          what: 'Intercepta rutas protegidas, valida la firma asimétrica RS256 del token sin secretos locales y extrae roles desde distintos formatos de Keycloak.',
+          details: [
+            'jwksClient (L9) + authenticateToken (L60): valida kid (L91), firma RS256, issuer y expiración',
+            'extractAndNormalizeRoles (L25): unifica roles, realm_access.roles y resource_access[client].roles',
+            'requireRoles (L192) + SERVICE_ROLES (L139) + isAuthorizedPrivilegedUser (L179)'
+          ],
+          why: 'Evita secretos compartidos (HS256), garantiza cero bypass de roles y separa permisos de humanos vs cuentas de servicio (*-be).'
+        },
+        {
+          id: 'errorHandler',
+          layer: 1,
+          name: 'Error Handler & Not Found Uniformes',
+          badge: 'RNF-03',
+          file: 'src/middlewares/errorHandler.ts + notFoundHandler.ts',
+          short: 'Convierte ZodError, JSON inválido y AppError en respuestas JSON estandarizadas.',
+          turns: [5],
+          flows: ['all', 'listar', 'crear'],
+          what: 'Ataja cualquier excepción que ocurra en rutas/controladores/servicios y devuelve siempre una estructura homogénea ({ codigo, mensaje, detalle }) sin filtrar stack traces.',
+          details: [
+            'errorHandler (L6): distingue ZodError (L14 -> 400), SyntaxError JSON (L25 -> 400) y AppError (L35)',
+            'src/types/problem.ts: clase AppError con status, title, detail, code',
+            'notFoundHandler (L4): genera AppError 404 para rutas inexistentes'
+          ],
+          why: 'Evita caídas del servidor ante errores y mantiene un contrato de errores predecible para frontend y otros módulos.'
+        },
+
+        // Capa 2
+        {
+          id: 'healthConfig',
+          layer: 2,
+          name: 'Rutas & Controlador Health / Config',
+          badge: 'GET /health /config',
+          file: 'src/routes/healthRoutes.ts + src/controllers/healthController.ts',
+          short: 'Diagnóstico profundo (PG + Redis + reconexión RabbitMQ) y config pública PKCE.',
+          turns: [2, 5, 10],
+          flows: ['all', 'seguridad', 'listar'],
+          what: 'Expone dos endpoints públicos: GET /health para readiness de infraestructura y GET /config para autoconfigurar el login OIDC PKCE del frontend.',
+          details: [
+            'GET /health -> healthCheck (L7): chequea PostgreSQL, Redis y llama rabbitClient.ensureConnected()',
+            'GET /config -> publicConfig (L39): devuelve keycloakUrl, keycloakRealm, keycloakFrontClientId y ventanas'
+          ],
+          why: 'Evita hardcodear URLs de Keycloak en public/app.js y permite que RabbitMQ se auto-reconecte sin reiniciar el contenedor.'
+        },
+        {
+          id: 'resRoutesCtrl',
+          layer: 2,
+          name: 'Rutas & Controlador de Reservas',
+          badge: 'REST /reservas',
+          file: 'src/routes/reservationRoutes.ts + src/controllers/reservationController.ts',
+          short: 'Valida esquemas Zod, UUIDs, Location 201 y paginación DS-04 (headers X-Total-*).',
+          turns: [1, 4, 5, 6, 7],
+          flows: ['all', 'crear', 'consultar', 'listar', 'reprogramar', 'cancelar'],
+          what: 'Define los 6 endpoints CRUD/negocio del pasajero y operador. Valida formato de entrada antes de entrar a la capa de servicio.',
+          details: [
+            'POST /reservas (L19) -> crear (L67): CrearReservaSchema (L37), header Location en 201 (L86)',
+            'GET /reservas (L26) -> listar (L111): page/size (L129-L161) y headers X-Total-Count, X-Page, X-Page-Size, X-Total-Pages',
+            'GET /:id (L33) -> obtenerPorId (L179) con assertValidUuid (L11)',
+            'PATCH /:id (L48) -> modificar (L191, ModificarReservaSchema L49)',
+            'POST /:id/cancelar (L55) -> cancelar (L210, CancelarReservaSchema L62)',
+            'GET /:id/historial (L62) -> historial (L229)'
+          ],
+          why: 'Separa el transporte HTTP/validación sintáctica (Zod) de la lógica de negocio pura, cumpliendo DS-04 del consorcio.'
+        },
+        {
+          id: 'actCtrl',
+          layer: 2,
+          name: 'Controlador de Activación y Webhook M5',
+          badge: 'Despacho API',
+          file: 'src/routes/reservationRoutes.ts + src/controllers/activationController.ts',
+          short: 'Recibe POST /reservas/:id/activar y callback webhook POST /reservas/:id/despacho.',
+          turns: [8, 9],
+          flows: ['all', 'activar'],
+          what: 'Expone los dos endpoints operativos de despacho con RBAC estricto de mínimo privilegio (excluyendo CLIENTE/CONDUCTOR y restringiendo webhook a SERVICIO/solicitud-be).',
+          details: [
+            'POST /:id/activar (L69, roles L71: OPERADOR, SERVICIO, reservas-be, solicitud-be) -> ActivationController.activar (L17)',
+            'POST /:id/despacho (L76, roles L78: SERVICIO, solicitud-be, reservas-be) -> ActivationController.webhookDespacho (L29)'
+          ],
+          why: 'Protege la transición crítica hacia el sistema de viajes activos M5 contra llamadas no autorizadas.'
+        },
+
+        // Capa 3
+        {
+          id: 'resService',
+          layer: 3,
+          name: 'ReservationService + AnticipationValidator',
+          badge: 'Core Negocio',
+          file: 'src/services/reservationService.ts + anticipationValidator.ts',
+          short: 'Ciclo de vida: crear (idempotencia), anti-IDOR, reprogramar, cancelar (RF-9.7) e historial.',
+          turns: [1, 4, 6, 7],
+          flows: ['all', 'crear', 'consultar', 'listar', 'reprogramar', 'cancelar'],
+          what: 'Concentra las reglas de negocio de las reservas: ventana de anticipación (30m–30d), propiedad por sub (anti-IDOR, más regla CONDUCTOR 403->200), locks Redis, revalidación y cancelación con ventana gratuita.',
+          details: [
+            'AnticipationValidator.validar (L5): ISO 8601, IANA timezone, 30 min a 30 días',
+            'crearReserva (L73): anti-IDOR L80, idempotencia L90/L110, lock Redis L173, M2/M4/M7',
+            'obtenerPorId (L287): cache Redis L293/L302, control CONDUCTOR solo activadas L322',
+            'modificarReserva (L341): lock L349, estado editable L379, revalidación M2/M4/M7 L430–L456',
+            'cancelarReserva (L572): lock L588, cargo tardío M7, actualizarCondicional L663',
+            'consultarHistorial (L726): historial auditable con control de propietario'
+          ],
+          why: 'Centraliza todas las invariantes del dominio para que ni el controlador ni el repositorio tengan reglas dispersas.'
+        },
+        {
+          id: 'actService',
+          layer: 3,
+          name: 'ActivationService (Despacho & Máquina de Estados)',
+          badge: 'Orquestación M5',
+          file: 'src/services/activationService.ts',
+          short: 'Envía despacho idempotente a M5 con lock Redis y procesa webhook CONFIRMADA -> ACTIVADA/VENCIDA.',
+          turns: [8, 9],
+          flows: ['all', 'activar'],
+          what: 'Coordina la activación manual o automática hacia M5 evitando dobles envíos con Redis lock + Idempotency-Key, y aplica de forma idempotente la respuesta asíncrona del webhook.',
+          details: [
+            'activarReserva (L30): valida autorización (L36), adquiere lock Redis (L46), invoca M5Client, actualiza solicitudDespachoId',
+            'procesarWebhookDespacho (L158): transición atómica CONFIRMADA -> ACTIVADA / VENCIDA sin duplicar si reintentan',
+            'Registra métricas en reservasActivacionesCounter y reservasActivacionDuracionHistogram'
+          ],
+          why: 'Evita asignar dos choferes al mismo viaje ante concurrencia entre operador manual y scheduler automático.'
+        },
+        {
+          id: 'scheduler',
+          layer: 3,
+          name: 'ReservationScheduler (Procesos Automáticos)',
+          badge: 'Cron / Fondo',
+          file: 'src/services/schedulerService.ts',
+          short: 'Ejecuta ciclos periódicos: vencimientos (RF-9.11), recordatorios únicos (RF-9.8) y auto-activación (RF-9.9).',
+          turns: [10],
+          flows: ['all', 'scheduler'],
+          what: 'Hilo periódico lanzado en src/index.ts que recorre reservas próximas o vencidas para ejecutar acciones sin intervención humana.',
+          details: [
+            'procesarVencimientos (L56): marca VENCIDA reservas pasadas sin despacho (RF-9.11)',
+            'procesarRecordatorios (L121): envía recordatorio 60 min antes una sola vez (RF-9.8)',
+            'ejecutarCiclo (L185): dispara también auto-activación a 20 min vía ActivationService (RF-9.9)'
+          ],
+          why: 'Garantiza el comportamiento autónomo de las reservas programadas y previene envíos duplicados en múltiples réplicas usando locks + UPDATE condicional.'
+        },
+
+        // Capa 4
+        {
+          id: 'repositories',
+          layer: 4,
+          name: 'Repositorios SQL (PG Parametrizado)',
+          badge: 'Data Access',
+          file: 'src/repositories/reservationRepository.ts + idempotency + history',
+          short: 'Queries seguras ($1,$2), UPDATE condicional atómico, registro idempotente e historial append-only.',
+          turns: [1, 4, 5, 6, 8, 9, 10],
+          flows: ['all', 'crear', 'consultar', 'listar', 'reprogramar', 'cancelar', 'activar', 'scheduler'],
+          what: 'Capa única que escribe/lee SQL. Separa consultas de reservas, claves de idempotencia e historial inmutable.',
+          details: [
+            'ReservationRepository: crear (L38), obtenerPorId (L132), listarPorCliente (L164), actualizarCondicional (L226)',
+            'Queries scheduler: obtenerPendientesDeActivacion (L291), obtenerPendientesDeRecordatorio (L329), marcarRecordatorioEnviado (L367), obtenerVencidasParaExpirar (L400)',
+            'IdempotencyRepository: obtener (L14), guardar (L38)',
+            'HistoryRepository: registrar (L14), listarPorReserva (L58)'
+          ],
+          why: 'El método actualizarCondicional verifica el estado previo en el WHERE SQL (Control Optimista), blindando transiciones concurrentes.'
+        },
+        {
+          id: 'postgres',
+          layer: 4,
+          name: 'PostgreSQL 16 (m9_reservas)',
+          badge: 'Base Propia',
+          file: 'sql/01_init_schema.sql + src/config/database.ts',
+          short: '3 tablas propias (reservas, historial_reservas, registro_idempotencia), índices y DB_SSL cloud.',
+          turns: [1, 8, 9, 10],
+          flows: ['all', 'crear', 'consultar', 'listar', 'reprogramar', 'cancelar', 'activar', 'scheduler'],
+          what: 'Persistencia relacional exclusiva de M9 (patrón Database-per-Service). Sin JOINs ni FKs hacia otros módulos.',
+          details: [
+            'sql/01_init_schema.sql: tablas reservas (L9), historial_reservas (L68), registro_idempotencia (L83) e índices (L61-L91)',
+            'src/config/database.ts: mapDatabaseError (L58: 22P02/23505), pool (L92) con DB_SSL/sslmode=require y timeout 5000ms'
+          ],
+          why: 'Asegura autonomía de datos del microservicio (Tema 12) y portabilidad directa a Postgres gestionado en la nube (TP3).'
+        },
+        {
+          id: 'redis',
+          layer: 4,
+          name: 'Redis 7 (RedisManager: Caché + Locks)',
+          badge: 'Estado Efímero',
+          file: 'src/config/redis.ts',
+          short: 'Cache-Aside (600s tarifas / 60s detalle), invalidación del() y locks SET NX EX + Lua.',
+          turns: [3, 4, 6, 7, 8, 9, 10],
+          flows: ['all', 'crear', 'resiliencia', 'consultar', 'reprogramar', 'cancelar', 'activar', 'scheduler'],
+          what: 'Almacén en memoria compartido entre instancias de M9 para acelerar lecturas frecuentes y serializar operaciones críticas mediante cerrojos atómicos.',
+          details: [
+            'get (L66), set (L84 con TTL), del (L103 invalidación)',
+            'acquireLock (L118): SET key token NX EX ttlSeconds',
+            'releaseLock (L141): script Lua atómico para liberar solo si el token coincide'
+          ],
+          why: 'Resuelve RNF-11 (latencia/caché) y RNF-08/09 (evitar race conditions TOCTOU en doble clic o múltiples contenedores).'
+        },
+        {
+          id: 'rabbitmq',
+          layer: 4,
+          name: 'RabbitMQ 3 (Exchange reservas.events)',
+          badge: 'AMQP Broker',
+          file: 'src/config/rabbitmq.ts',
+          short: 'Publica eventos persistentes con evento_id UUID al topic exchange reservas.events y auto-reconecta.',
+          turns: [5, 10],
+          flows: ['all', 'crear', 'reprogramar', 'cancelar', 'activar', 'scheduler', 'listar'],
+          what: 'Cola de mensajería asíncrona AMQP. Desacopla a M9 de M8 Notificaciones cuando ocurren transiciones de estado.',
+          details: [
+            'ensureConnected (L16): cooldown 3000ms invocado desde GET /health para auto-recuperación',
+            'connect (L31) + publishEvent (L87): topic exchange reservas.events, routing keys reserva.creada / modificada / recordatorio / cancelada / activada / vencida'
+          ],
+          why: 'Evita perder avisos si M8 se reinicia o sufre picos de carga (RNF-10 / RF-8.8).'
+        },
+        {
+          id: 'otel',
+          layer: 4,
+          name: 'Observabilidad (Logger JSON + OpenTelemetry)',
+          badge: 'OTLP / Grafana',
+          file: 'src/config/logger.ts + src/telemetry/sdk.ts + metrics.ts',
+          short: 'Logs JSON correlacionados, trazas OTLP y 5 métricas de negocio hacia Grafana LGTM.',
+          turns: [5],
+          flows: ['all', 'listar', 'crear', 'reprogramar', 'cancelar', 'activar'],
+          what: 'Instrumenta automáticamente Node/Express/PG/HTTP y exporta contadores de negocio + logs a un colector OTLP.',
+          details: [
+            'src/telemetry/metrics.ts: reservasCreadasCounter (L6), reservasActivacionesCounter (L11), duracionHistogram (L15), cancelaciones (L21), modificaciones (L25)',
+            'src/config/logger.ts (L35): JSON estructurado con nivel controlado',
+            'observability/m9-dashboard.json + docker-compose.otel.yml / docker-compose.integrado.yml'
+          ],
+          why: 'Cumple RNF-14 y RNF-19 permitiendo medir latencias, errores y métricas de dominio en k6 y Grafana.'
+        },
+
+        // Capa 5
+        {
+          id: 'httpClient',
+          layer: 5,
+          name: 'HttpClient (Opossum CB) + ServiceToken M2M',
+          badge: 'Resiliencia RNF-13',
+          file: 'src/clients/httpClient.ts + src/clients/serviceToken.ts',
+          short: 'Circuit Breaker por servicio, timeout AbortController, backoff exponencial y JWT client_credentials.',
+          turns: [2, 3],
+          flows: ['all', 'resiliencia', 'seguridad', 'crear', 'reprogramar', 'cancelar', 'activar'],
+          what: 'Envoltorio único para todas las salidas HTTP de M9. Adjunta token M2M cuando hace falta, corta llamadas si un módulo externo falla repetidamente y preserva errores 4xx.',
+          details: [
+            'HttpClient.request (L31) + executeRequest (L89): opossum Circuit Breaker, AbortController timeout (L153) y backoff exponencial',
+            'getServiceToken (L41) + clearServiceTokenCache (L14): OAuth2 client_credentials con caché'
+          ],
+          why: 'Impide fallos en cascada (RNF-13): si un microservicio vecino cae, el circuito abre y M9 responde 503 rápido sin colgar el event loop.'
+        },
+        {
+          id: 'm1',
+          layer: 5,
+          name: 'M1 — Keycloak (Identidad & PKCE)',
+          badge: 'Externo M1',
+          file: 'KEYCLOAK_URL / KEYCLOAK_PUBLIC_URL / k6/jwks-mock.js',
+          short: 'Emite JWT RS256 para usuarios (PKCE S256) y service accounts (client_credentials) y expone JWKS.',
+          turns: [2],
+          flows: ['all', 'seguridad'],
+          what: 'Proveedor central de identidad del consorcio (en local integrable con Keycloak real o jwks-mock.js en puerto 8080).',
+          details: [
+            'Endpoint /certs (JWKS): usado por auth.ts para verificar firmas RS256',
+            'Endpoint /token: usado por serviceToken.ts (M2M) y por public/app.js (canje PKCE)'
+          ],
+          why: 'Desacopla usuarios y credenciales fuera de M9 cumpliendo estándar OIDC/OAuth2 (RNF-12).'
+        },
+        {
+          id: 'm2m4',
+          layer: 5,
+          name: 'M2 (Clientes) & M4 (Ubicación)',
+          badge: 'Externos M2/M4',
+          file: 'src/clients/m2Client.ts + src/clients/m4Client.ts',
+          short: 'M2 verifica cuenta ACTIVO/BLOQUEADO; M4 valida cobertura y calcula distancia/ETA.',
+          turns: [1, 3, 6],
+          flows: ['all', 'crear', 'resiliencia', 'reprogramar'],
+          what: 'Adaptadores HTTP síncronos que validan precondiciones de negocio antes de confirmar o modificar una reserva.',
+          details: [
+            'M2Client.verificarEstadoCuenta (L13): GET /api/v1/clientes/:id/estado-cuenta',
+            'M4Client.validarYEstimar (L35): GET /api/v1/rutas/estimacion -> distancia_estimada_km y eta_minutos'
+          ],
+          why: 'Evita reservar viajes a cuentas bloqueadas o en zonas fuera de cobertura (RF-9.2 / RF-9.3).'
+        },
+        {
+          id: 'm7',
+          layer: 5,
+          name: 'M7 — Tarifas y Cargos',
+          badge: 'Externo M7',
+          file: 'src/clients/m7Client.ts',
+          short: 'Estima tarifa (cacheada 10 min en Redis) y procesa cargos de cancelación tolerando 409/422.',
+          turns: [1, 3, 6, 7],
+          flows: ['all', 'crear', 'resiliencia', 'reprogramar', 'cancelar'],
+          what: 'Cotiza el viaje al crear/modificar y registra eventuales cargos tardíos al cancelar.',
+          details: [
+            'estimarTarifa (L78): consulta Redis primero (L85), luego POST /api/v1/tarifas/estimaciones',
+            'procesarCancelacion (L144): POST /api/v1/cargos-cancelacion; maneja HTTP 409 (L196) y 422 (L205) sin bloquear cancelación'
+          ],
+          why: 'La tolerancia 409/422 agregada en TP3 garantiza intercambiabilidad con implementaciones reales de M7 en el consorcio.'
+        },
+        {
+          id: 'm5',
+          layer: 5,
+          name: 'M5 — Despacho de Viajes',
+          badge: 'Externo M5',
+          file: 'src/clients/m5Client.ts + POST /reservas/:id/despacho',
+          short: 'Recibe POST /solicitudes/desde-reserva con Idempotency-Key y responde por webhook a M9.',
+          turns: [8, 9, 10],
+          flows: ['all', 'activar', 'scheduler'],
+          what: 'Módulo encargado de buscar y asignar conductores en tiempo real cuando llega la hora de la reserva.',
+          details: [
+            'M5Client.activarSolicitud (L22): POST /solicitudes/desde-reserva con Idempotency-Key',
+            'M5 luego invoca POST /reservas/:id/despacho con resultado ASIGNADA/RECHAZADA'
+          ],
+          why: 'Conecta el mundo programado (M9) con el despacho en vivo (M5) mediante contrato idempotente.'
+        },
+        {
+          id: 'm8',
+          layer: 5,
+          name: 'M8 — Notificaciones',
+          badge: 'Externo M8',
+          file: 'src/clients/m8Client.ts',
+          short: 'Recibe eventos camelCase vía RabbitMQ (reservas.events) o fallback HTTP POST /api/v1/eventos.',
+          turns: [10],
+          flows: ['all', 'crear', 'reprogramar', 'cancelar', 'activar', 'scheduler'],
+          what: 'Notifica a pasajeros/conductores ante creación, modificación, recordatorio 1h antes, cancelación, activación o vencimiento.',
+          details: [
+            'M8Client.notificarEvento (L34): intenta RabbitMQ primero (if (publishedToBroker) L91) y mantiene fallback HTTP POST /api/v1/eventos'
+          ],
+          why: 'Combina asincronismo resiliente por broker con un canal HTTP de respaldo si se opera sin RabbitMQ.'
+        }
+      ];
+
+      // Connections [from, to, kind, flows]
+      const EDGES = [
+        ['frontend', 'entry', 'http', ['all', 'seguridad', 'crear', 'consultar', 'listar', 'reprogramar', 'cancelar', 'activar']],
+        ['frontend', 'm1', 'auth', ['all', 'seguridad']],
+        ['swagger', 'entry', 'http', ['all', 'crear', 'listar']],
+        ['tests', 'entry', 'otel', ['all', 'cancelar']],
+        ['entry', 'requestId', 'http', ['all', 'listar', 'crear']],
+        ['requestId', 'auth', 'auth', ['all', 'seguridad', 'crear', 'consultar', 'listar', 'reprogramar', 'cancelar', 'activar']],
+        ['auth', 'resRoutesCtrl', 'http', ['all', 'crear', 'consultar', 'listar', 'reprogramar', 'cancelar']],
+        ['auth', 'actCtrl', 'http', ['all', 'activar']],
+        ['entry', 'healthConfig', 'http', ['all', 'seguridad', 'listar']],
+        ['resRoutesCtrl', 'errorHandler', 'http', ['all', 'listar', 'crear']],
+        ['resRoutesCtrl', 'resService', 'http', ['all', 'crear', 'consultar', 'listar', 'reprogramar', 'cancelar']],
+        ['actCtrl', 'actService', 'http', ['all', 'activar']],
+        ['scheduler', 'actService', 'http', ['all', 'scheduler']],
+        ['resService', 'repositories', 'sql', ['all', 'crear', 'consultar', 'listar', 'reprogramar', 'cancelar']],
+        ['actService', 'repositories', 'sql', ['all', 'activar']],
+        ['scheduler', 'repositories', 'sql', ['all', 'scheduler']],
+        ['repositories', 'postgres', 'sql', ['all', 'crear', 'consultar', 'listar', 'reprogramar', 'cancelar', 'activar', 'scheduler']],
+        ['resService', 'redis', 'redis', ['all', 'crear', 'consultar', 'reprogramar', 'cancelar']],
+        ['actService', 'redis', 'redis', ['all', 'activar']],
+        ['scheduler', 'redis', 'redis', ['all', 'scheduler']],
+        ['resService', 'httpClient', 'http', ['all', 'crear', 'resiliencia', 'reprogramar', 'cancelar']],
+        ['actService', 'httpClient', 'http', ['all', 'activar', 'scheduler']],
+        ['resService', 'm8', 'amqp', ['all', 'crear', 'reprogramar', 'cancelar']],
+        ['actService', 'm8', 'amqp', ['all', 'activar']],
+        ['scheduler', 'm8', 'amqp', ['all', 'scheduler']],
+        ['m8', 'rabbitmq', 'amqp', ['all', 'crear', 'reprogramar', 'cancelar', 'activar', 'scheduler']],
+        ['healthConfig', 'postgres', 'sql', ['all', 'listar']],
+        ['healthConfig', 'redis', 'redis', ['all', 'listar']],
+        ['healthConfig', 'rabbitmq', 'amqp', ['all', 'listar']],
+        ['auth', 'm1', 'auth', ['all', 'seguridad']],
+        ['httpClient', 'm1', 'auth', ['all', 'seguridad', 'resiliencia']],
+        ['httpClient', 'm2m4', 'http', ['all', 'crear', 'resiliencia', 'reprogramar']],
+        ['httpClient', 'm7', 'http', ['all', 'crear', 'resiliencia', 'reprogramar', 'cancelar']],
+        ['m7', 'redis', 'redis', ['all', 'resiliencia', 'crear', 'reprogramar']],
+        ['httpClient', 'm5', 'http', ['all', 'activar', 'scheduler']],
+        ['m5', 'actCtrl', 'http', ['all', 'activar']],
+        ['entry', 'otel', 'otel', ['all', 'listar']],
+        ['resService', 'otel', 'otel', ['all', 'listar', 'crear', 'reprogramar', 'cancelar']],
+        ['actService', 'otel', 'otel', ['all', 'listar', 'activar']]
+      ];
+
+      const FLOWS = [
+        { id: 'all', label: 'Vista Completa', desc: 'Arquitectura completa del Módulo 9: desde Navegador/Playwright hasta PostgreSQL, Redis, RabbitMQ y M1..M8.' },
+        { id: 'crear', label: 'Crear Reserva (POST)', desc: 'POST /reservas: Zod -> Idempotencia (PG) -> Lock Redis -> M2 (cuenta) -> M4 (ruta) -> M7 (tarifa) -> PG -> M8/RabbitMQ.' },
+        { id: 'seguridad', label: 'Seguridad & PKCE (M1)', desc: 'Keycloak M1: PKCE S256 desde /config en Frontend, JWKS RS256 + normalización de roles en auth.ts y client_credentials M2M.' },
+        { id: 'resiliencia', label: 'Resiliencia & Caché M7', desc: 'HttpClient con Circuit Breaker (opossum), AbortController timeout, backoff exponencial y caché Redis 10 min en M7.' },
+        { id: 'consultar', label: 'Consulta + Anti-IDOR', desc: 'GET /reservas/:id: caché Redis 60s, ownership por sub (CLIENTE) y bloqueo 403->200 para CONDUCTOR antes de activar.' },
+        { id: 'listar', label: 'Listado + Health + OTel', desc: 'GET /reservas (headers DS-04), X-Request-Id, errorHandler uniforme, métricas OpenTelemetry y GET /health.' },
+        { id: 'reprogramar', label: 'Reprogramar (PATCH)', desc: 'PATCH /reservas/:id: lock Redis, estado editable, revalidación M2/M4/M7, actualizarCondicional e historial.' },
+        { id: 'cancelar', label: 'Cancelar + Cargo M7', desc: 'POST /reservas/:id/cancelar: lock Redis, ventana gratuita vs cargo tardío M7 (409/422 no bloqueantes), E2E Playwright.' },
+        { id: 'activar', label: 'Activar M5 + Webhook', desc: 'POST /reservas/:id/activar (OPERADOR) con Idempotency-Key a M5 + callback POST /reservas/:id/despacho + historial.' },
+        { id: 'scheduler', label: 'Scheduler + RabbitMQ + M8', desc: 'ReservationScheduler (RF-9.8/9.9/9.11), locks multirréplica en Redis y eventos en topic exchange reservas.events.' }
+      ];
+
+      const TURNS = [
+        {
+          id: 1,
+          label: '1. Pablo (Crear / Hilo 1)',
+          desc: 'Turno 1 — Pablo: Creación de Reserva (POST /reservas), Zod, Idempotencia (201/200/409), Lock Redis y orquestación M2/M4/M7.',
+          edges: [
+            ['frontend', 'entry', 'http', '1. POST /reservas'],
+            ['auth', 'resRoutesCtrl', 'http', '2. Zod + Location 201'],
+            ['resRoutesCtrl', 'resService', 'http', '3. crearReserva + Idemp'],
+            ['resService', 'redis', 'redis', '4. Lock NX claveIdemp'],
+            ['resService', 'httpClient', 'http', '5. Salida M2/M4/M7'],
+            ['httpClient', 'm2m4', 'http', '6. Cuenta + Cobertura'],
+            ['httpClient', 'm7', 'http', '7. Cotización tarifa'],
+            ['resService', 'repositories', 'sql', '8. Idemp + Reserva'],
+            ['repositories', 'postgres', 'sql', '9. INSERT 3 tablas']
+          ]
+        },
+        {
+          id: 2,
+          label: '2. Gabi (Keycloak)',
+          desc: 'Turno 2 — Gabi: Keycloak (M1), GET /config, login PKCE S256, validación JWKS RS256, roles, client_credentials M2M y HSTS.',
+          edges: [
+            ['frontend', 'healthConfig', 'auth', '1. GET /config'],
+            ['frontend', 'm1', 'auth', '2. Login PKCE S256'],
+            ['frontend', 'entry', 'auth', '3. Bearer JWT + HSTS'],
+            ['entry', 'auth', 'auth', '4. RS256 + Roles'],
+            ['auth', 'm1', 'auth', '5. JWKS /certs'],
+            ['httpClient', 'm1', 'auth', '6. M2M client_credentials']
+          ]
+        },
+        {
+          id: 3,
+          label: '3. Fabri (Circuit Breaker)',
+          desc: 'Turno 3 — Fabri: HttpClient con Circuit Breaker (opossum), timeouts AbortController, backoff, clientes M2/M4/M7 y caché Redis TTL 600s.',
+          edges: [
+            ['resService', 'httpClient', 'http', '1. HttpClient.request'],
+            ['httpClient', 'm2m4', 'http', '2. Opossum CB + Timeout'],
+            ['httpClient', 'm7', 'http', '3. Cotizar con backoff'],
+            ['m7', 'redis', 'redis', '4. Caché TTL 600s'],
+            ['tests', 'entry', 'otel', '5. Tests HttpClient/M7']
+          ]
+        },
+        {
+          id: 4,
+          label: '4. Gianna (Detalle/IDOR)',
+          desc: 'Turno 4 — Gianna: GET /reservas/:id, assertValidUuid, Cache-Aside Redis 60s y Anti-IDOR (CLIENTE por sub / CONDUCTOR 403 -> 200).',
+          edges: [
+            ['frontend', 'resRoutesCtrl', 'http', '1. GET /reservas/:id'],
+            ['resRoutesCtrl', 'resService', 'http', '2. UUID -> obtenerPorId'],
+            ['resService', 'redis', 'redis', '3. Cache-Aside 60s + del'],
+            ['resService', 'repositories', 'sql', '4. Miss + Anti-IDOR'],
+            ['repositories', 'postgres', 'sql', '5. SELECT por ID']
+          ]
+        },
+        {
+          id: 5,
+          label: '5. Avril (Listado/OTel)',
+          desc: 'Turno 5 — Avril: GET /reservas paginado (DS-04), X-Request-Id, errorHandler uniforme, Logger JSON, métricas OTel y GET /health.',
+          edges: [
+            ['frontend', 'entry', 'http', '1. GET /reservas & /health'],
+            ['entry', 'requestId', 'otel', '2. X-Request-Id'],
+            ['resRoutesCtrl', 'errorHandler', 'http', '3. DS-04 + Error uniforme'],
+            ['entry', 'otel', 'otel', '4. Logger + Métricas OTel'],
+            ['healthConfig', 'postgres', 'sql', '5. Check PostgreSQL'],
+            ['healthConfig', 'redis', 'redis', '6. Check Redis'],
+            ['healthConfig', 'rabbitmq', 'amqp', '7. ensureConnected()']
+          ]
+        },
+        {
+          id: 6,
+          label: '6. Mili (Reprogramar)',
+          desc: 'Turno 6 — Mili: PATCH /reservas/:id, estado editable, Lock Redis, revalidación M2/M4/M7, actualizarCondicional e historial.',
+          edges: [
+            ['frontend', 'resRoutesCtrl', 'http', '1. PATCH /reservas/:id'],
+            ['resRoutesCtrl', 'resService', 'http', '2. Zod + modificarReserva'],
+            ['resService', 'redis', 'redis', '3. Lock + del() cache'],
+            ['resService', 'httpClient', 'http', '4. Revalidar M2/M4/M7'],
+            ['resService', 'repositories', 'sql', '5. Condicional + Hist'],
+            ['repositories', 'postgres', 'sql', '6. UPDATE + valorAnterior']
+          ]
+        },
+        {
+          id: 7,
+          label: '7. Teo (Cancelar/Front/E2E)',
+          desc: 'Turno 7 — Teo: POST /reservas/:id/cancelar + cargo tardío M7 (tolera 409/422), Lock Redis, Vista Cliente / Consola QA y E2E Playwright.',
+          edges: [
+            ['tests', 'frontend', 'otel', '1. 5 E2E Playwright'],
+            ['frontend', 'resRoutesCtrl', 'http', '2. POST /:id/cancelar'],
+            ['resRoutesCtrl', 'resService', 'http', '3. Motivo -> cancelar'],
+            ['resService', 'redis', 'redis', '4. Lock NX + Lua'],
+            ['resService', 'httpClient', 'http', '5. Evaluar cargo tardío'],
+            ['httpClient', 'm7', 'http', '6. M7 (tolera 409/422)'],
+            ['resService', 'repositories', 'sql', '7. UPDATE CANCELADA']
+          ]
+        },
+        {
+          id: 8,
+          label: '8. Gus (Activar/Cloud/Hilo 2)',
+          desc: 'Turno 8 — Gus: POST /reservas/:id/activar (OPERADOR), Lock Redis, Idempotency-Key hacia M5, cierre CONDUCTOR 200 y DB_SSL Cloud.',
+          edges: [
+            ['frontend', 'actCtrl', 'http', '1. POST /:id/activar'],
+            ['auth', 'actCtrl', 'auth', '2. RBAC OPERADOR'],
+            ['actCtrl', 'actService', 'http', '3. activarReserva'],
+            ['actService', 'redis', 'redis', '4. Lock + del() Conductor'],
+            ['actService', 'httpClient', 'http', '5. Llamar M5 con M2M'],
+            ['httpClient', 'm5', 'http', '6. Idempotency-Key -> M5'],
+            ['actService', 'repositories', 'sql', '7. solicitudDespachoId'],
+            ['repositories', 'postgres', 'sql', '8. PG + DB_SSL Cloud']
+          ]
+        },
+        {
+          id: 9,
+          label: '9. Sol (Webhook/Historial)',
+          desc: 'Turno 9 — Sol: POST /reservas/:id/despacho idempotente (CONFIRMADA -> ACTIVADA/VENCIDA) + GET /reservas/:id/historial append-only.',
+          edges: [
+            ['m5', 'actCtrl', 'http', '1. Webhook /:id/despacho'],
+            ['actCtrl', 'actService', 'http', '2. Máquina estados idemp.'],
+            ['actService', 'redis', 'redis', '3. Lock + del()'],
+            ['actService', 'repositories', 'sql', '4. Estado + Hist'],
+            ['resRoutesCtrl', 'resService', 'http', '5. GET /:id/historial'],
+            ['repositories', 'postgres', 'sql', '6. Append-only SQL']
+          ]
+        },
+        {
+          id: 10,
+          label: '10. Agustín (Scheduler/RMQ)',
+          desc: 'Turno 10 — Agustín: ReservationScheduler (vencimientos RF-9.11, recordatorios únicos RF-9.8, auto-activación RF-9.9), RabbitMQ reservas.events y M8.',
+          edges: [
+            ['scheduler', 'repositories', 'sql', '1. Pendientes / Vencidas'],
+            ['repositories', 'postgres', 'sql', '2. WHERE recordatorio NULL'],
+            ['scheduler', 'redis', 'redis', '3. Lock multirréplica'],
+            ['scheduler', 'actService', 'http', '4. Auto-activar a 20m'],
+            ['scheduler', 'm8', 'amqp', '5. Notificar evento'],
+            ['m8', 'rabbitmq', 'amqp', '6. Topic reservas.events']
+          ]
+        }
+      ];
+
+      const TURN_MAP = Object.fromEntries(TURNS.map(t => [t.id, t]));
+      const NODE_MAP = Object.fromEntries(NODES.map(n => [n.id, n]));
+
+      let activeFlow = 'all';
+      let activeTurn = null;
+      let searchQuery = '';
+      let selectedNodeId = 'resService';
+      let showArrows = true;
+
+      const stage = document.getElementById('diagramStage');
+      const flowFilters = document.getElementById('flowFilters');
+      const turnFilters = document.getElementById('turnFilters');
+      const searchInput = document.getElementById('searchInput');
+      const btnReset = document.getElementById('btnReset');
+      const btnToggleArrows = document.getElementById('btnToggleArrows');
+      const btnTheme = document.getElementById('btnTheme');
+      const flowBanner = document.getElementById('flowBanner');
+      const inspectorContent = document.getElementById('inspectorContent');
+
+      function buildFilterButtons() {
+        FLOWS.forEach(f => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'pill' + (f.id === activeFlow ? ' active' : '');
+          b.textContent = f.label;
+          b.dataset.flow = f.id;
+          b.addEventListener('click', () => {
+            activeFlow = f.id;
+            activeTurn = null;
+            syncFilterUI();
+            renderState();
+          });
+          flowFilters.appendChild(b);
+        });
+
+        TURNS.forEach(t => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'pill turn-pill';
+          b.textContent = t.label;
+          b.dataset.turn = String(t.id);
+          b.addEventListener('click', () => {
+            if (activeTurn === t.id) {
+              activeTurn = null;
+              activeFlow = 'all';
+            } else {
+              activeTurn = t.id;
+              activeFlow = 'all';
+            }
+            syncFilterUI();
+            renderState();
+          });
+          turnFilters.appendChild(b);
+        });
+      }
+
+      function buildDiagram() {
+        LAYERS.forEach(layer => {
+          const box = document.createElement('div');
+          box.className = 'layer-box';
+
+          const head = document.createElement('div');
+          head.className = 'layer-head';
+          head.innerHTML = `<span class="layer-title">${layer.title}</span><span class="layer-sub">${layer.sub}</span>`;
+          box.appendChild(head);
+
+          const row = document.createElement('div');
+          row.className = 'nodes-row';
+
+          NODES.filter(n => n.layer === layer.id).forEach(node => {
+            const card = document.createElement('div');
+            card.className = 'node-card';
+            card.id = 'node-' + node.id;
+            card.dataset.id = node.id;
+
+            const turnTags = node.turns.map(t => `<span class="turn-tag">T${t}</span>`).join('');
+            card.innerHTML = `
+              <div class="node-top">
+                <span class="node-name">${node.name}</span>
+                <span class="node-badge">${node.badge}</span>
+              </div>
+              <div class="node-file"><code>${node.file}</code></div>
+              <p class="node-short">${node.short}</p>
+              <div class="node-turns">${turnTags}</div>
+            `;
+
+            card.addEventListener('click', () => {
+              selectedNodeId = node.id;
+              renderInspector();
+              renderState();
+            });
+
+            row.appendChild(card);
+          });
+
+          box.appendChild(row);
+          stage.appendChild(box);
+        });
+      }
+
+      function nodeMatchesFilters(node) {
+        if (searchQuery.trim()) {
+          const q = searchQuery.trim().toLowerCase();
+          const hay = (node.name + ' ' + node.file + ' ' + node.short + ' ' + node.what + ' ' + node.details.join(' ')).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        if (activeTurn !== null) {
+          const tEdges = TURN_MAP[activeTurn].edges || [];
+          const touched = tEdges.some(([from, to]) => from === node.id || to === node.id);
+          return node.turns.includes(activeTurn) || touched;
+        }
+        if (activeFlow !== 'all') {
+          return node.flows.includes(activeFlow);
+        }
+        return true;
+      }
+
+      function syncFilterUI() {
+        flowFilters.querySelectorAll('.pill').forEach(p => {
+          p.classList.toggle('active', activeTurn === null && p.dataset.flow === activeFlow);
+        });
+        turnFilters.querySelectorAll('.pill').forEach(p => {
+          p.classList.toggle('active', activeTurn !== null && Number(p.dataset.turn) === activeTurn);
+        });
+
+        if (activeTurn !== null) {
+          flowBanner.textContent = TURN_MAP[activeTurn].desc;
+          flowBanner.classList.add('visible');
+        } else if (activeFlow !== 'all') {
+          const f = FLOWS.find(x => x.id === activeFlow);
+          flowBanner.textContent = f ? `${f.label}: ${f.desc}` : '';
+          flowBanner.classList.add('visible');
+        } else if (searchQuery.trim()) {
+          flowBanner.textContent = `Filtro de búsqueda activo: "${searchQuery.trim()}"`;
+          flowBanner.classList.add('visible');
+        } else {
+          flowBanner.classList.remove('visible');
+        }
+      }
+
+      function renderState() {
+        const filtering = activeTurn !== null || activeFlow !== 'all' || Boolean(searchQuery.trim());
+
+        NODES.forEach(node => {
+          const el = document.getElementById('node-' + node.id);
+          if (!el) return;
+          const matches = nodeMatchesFilters(node);
+          el.classList.toggle('selected', node.id === selectedNodeId);
+          el.classList.toggle('highlighted', filtering && matches);
+          el.classList.toggle('dimmed', filtering && !matches);
+        });
+
+        drawEdges();
+      }
+
+      function edgeColor(kind) {
+        const styles = getComputedStyle(document.documentElement);
+        switch (kind) {
+          case 'sql': return styles.getPropertyValue('--sql').trim();
+          case 'redis': return styles.getPropertyValue('--redis').trim();
+          case 'amqp': return styles.getPropertyValue('--amqp').trim();
+          case 'auth': return styles.getPropertyValue('--accent-2').trim();
+          case 'otel': return styles.getPropertyValue('--ok').trim();
+          default: return styles.getPropertyValue('--accent').trim();
+        }
+      }
+
+      function drawEdges() {
+        const svg = document.getElementById('connectionsSvg');
+        svg.innerHTML = '';
+        if (!showArrows) return;
+
+        const stageRect = stage.getBoundingClientRect();
+        svg.setAttribute('viewBox', `0 0 ${stageRect.width} ${stageRect.height}`);
+
+        const styles = getComputedStyle(document.documentElement);
+        const bgPanelColor = styles.getPropertyValue('--bg-panel').trim() || '#0b1020';
+        const textColor = styles.getPropertyValue('--text').trim() || '#eef2ff';
+
+        const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+        ['http', 'sql', 'redis', 'amqp', 'auth', 'otel'].forEach(kind => {
+          const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+          marker.setAttribute('id', 'arrow-' + kind);
+          marker.setAttribute('viewBox', '0 0 12 12');
+          marker.setAttribute('refX', '10');
+          marker.setAttribute('refY', '6');
+          marker.setAttribute('markerWidth', '7.5');
+          marker.setAttribute('markerHeight', '7.5');
+          marker.setAttribute('orient', 'auto-start-reverse');
+          const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          p.setAttribute('d', 'M 0 1.5 L 11 6 L 0 10.5 z');
+          p.setAttribute('fill', edgeColor(kind));
+          marker.appendChild(p);
+          defs.appendChild(marker);
+        });
+        svg.appendChild(defs);
+
+        // Decide which edges to render:
+        // - If a Turno is active: render ONLY that turn's ordered edges with labels!
+        // - If a Flow or Search is active: render matching edges cleanly.
+        // - Otherwise (Vista Completa): highlight edges connected to selectedNodeId, keep rest subtle.
+        let edgesToDraw = [];
+        const isTurnMode = activeTurn !== null && !searchQuery.trim();
+        const isFlowOrSearch = activeFlow !== 'all' || Boolean(searchQuery.trim());
+
+        if (isTurnMode) {
+          edgesToDraw = TURN_MAP[activeTurn].edges.map(([from, to, kind, label], idx) => ({
+            from, to, kind, label, idx, highlight: true
+          }));
+        } else {
+          EDGES.forEach(([from, to, kind, edgeFlows], idx) => {
+            const fromNode = NODE_MAP[from];
+            const toNode = NODE_MAP[to];
+            const touchesSelected = from === selectedNodeId || to === selectedNodeId;
+            if (isFlowOrSearch) {
+              const flowMatch = activeFlow === 'all' || edgeFlows.includes(activeFlow);
+              const searchOk = !searchQuery.trim() || (nodeMatchesFilters(fromNode) && nodeMatchesFilters(toNode));
+              if (flowMatch && searchOk) {
+                edgesToDraw.push({ from, to, kind, label: null, idx, highlight: true });
+              }
+            } else {
+              edgesToDraw.push({ from, to, kind, label: null, idx, highlight: touchesSelected });
+            }
+          });
+        }
+
+        // Compute distributed attachment ports per node so arrows don't pile onto one point
+        const outBuckets = {};
+        const inBuckets = {};
+        edgesToDraw.forEach((e, i) => {
+          (outBuckets[e.from] = outBuckets[e.from] || []).push(i);
+          (inBuckets[e.to] = inBuckets[e.to] || []).push(i);
+        });
+
+        const portRatio = (bucket, i) => {
+          const n = bucket ? bucket.length : 1;
+          if (n <= 1) return 0.5;
+          const pos = bucket.indexOf(i);
+          return 0.22 + (0.56 * pos) / (n - 1);
+        };
+
+        // Draw subtle edges first, highlighted edges on top so active paths stay crisp
+        const ordered = [...edgesToDraw].sort((a, b) => Number(a.highlight) - Number(b.highlight));
+        const labelRects = [];
+
+        ordered.forEach((edge) => {
+          const i = edgesToDraw.indexOf(edge);
+          const fromEl = document.getElementById('node-' + edge.from);
+          const toEl = document.getElementById('node-' + edge.to);
+          if (!fromEl || !toEl) return;
+
+          const r1 = fromEl.getBoundingClientRect();
+          const r2 = toEl.getBoundingClientRect();
+          const fromLayer = NODE_MAP[edge.from].layer;
+          const toLayer = NODE_MAP[edge.to].layer;
+
+          const outRatio = portRatio(outBuckets[edge.from], i);
+          const inRatio = portRatio(inBuckets[edge.to], i);
+
+          let x1, y1, x2, y2, c1x, c1y, c2x, c2y, labelX, labelY;
+
+          if (fromLayer === toLayer) {
+            // Same-layer connection: clean arc above or horizontally between side edges
+            const leftToRight = r1.left <= r2.left;
+            const adjacent = Math.abs((r1.left + r1.width / 2) - (r2.left + r2.width / 2)) < (r1.width + r2.width) * 0.75;
+            if (adjacent) {
+              x1 = (leftToRight ? r1.right : r1.left) - stageRect.left;
+              y1 = r1.top - stageRect.top + r1.height * 0.45;
+              x2 = (leftToRight ? r2.left : r2.right) - stageRect.left;
+              y2 = r2.top - stageRect.top + r2.height * 0.45;
+              const arch = -26;
+              c1x = x1;
+              c1y = y1 + arch;
+              c2x = x2;
+              c2y = y2 + arch;
+              labelX = (x1 + x2) / 2;
+              labelY = Math.min(y1, y2) - 22;
+            } else {
+              x1 = r1.left - stageRect.left + r1.width * outRatio;
+              y1 = r1.top - stageRect.top;
+              x2 = r2.left - stageRect.left + r2.width * inRatio;
+              y2 = r2.top - stageRect.top;
+              const lift = 34;
+              c1x = x1;
+              c1y = y1 - lift;
+              c2x = x2;
+              c2y = y2 - lift;
+              labelX = (x1 + x2) / 2;
+              labelY = Math.min(y1, y2) - lift * 0.78;
+            }
+          } else {
+            const downward = fromLayer < toLayer;
+            x1 = r1.left - stageRect.left + r1.width * outRatio;
+            y1 = (downward ? r1.bottom : r1.top) - stageRect.top;
+            x2 = r2.left - stageRect.left + r2.width * inRatio;
+            y2 = (downward ? r2.top : r2.bottom) - stageRect.top;
+
+            const span = Math.abs(toLayer - fromLayer);
+            const curvePull = Math.max(36, Math.abs(y2 - y1) * 0.42);
+            const sideNudge = span > 1 ? ((edge.idx % 2 === 0 ? -1 : 1) * 28) : 0;
+
+            c1x = x1 + sideNudge;
+            c1y = downward ? y1 + curvePull : y1 - curvePull;
+            c2x = x2 + sideNudge;
+            c2y = downward ? y2 - curvePull : y2 + curvePull;
+
+            labelX = 0.125 * x1 + 0.375 * c1x + 0.375 * c2x + 0.125 * x2;
+            labelY = 0.125 * y1 + 0.375 * c1y + 0.375 * c2y + 0.125 * y2;
+          }
+
+          const dStr = `M ${x1} ${y1} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x2} ${y2}`;
+          const col = edgeColor(edge.kind);
+          const strokeWidth = isTurnMode ? 3.0 : (edge.highlight ? 2.6 : 1.35);
+          const strokeOpacity = isTurnMode ? 0.96 : (edge.highlight ? 0.9 : 0.22);
+
+          // Subtle contrast halo under prominent arrows so they stay legible over cards/borders
+          if (edge.highlight) {
+            const halo = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            halo.setAttribute('d', dStr);
+            halo.setAttribute('fill', 'none');
+            halo.setAttribute('stroke', bgPanelColor);
+            halo.setAttribute('stroke-width', String(strokeWidth + 3.5));
+            halo.setAttribute('stroke-opacity', '0.78');
+            halo.setAttribute('stroke-linecap', 'round');
+            svg.appendChild(halo);
+          }
+
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('d', dStr);
+          path.setAttribute('fill', 'none');
+          path.setAttribute('stroke', col);
+          path.setAttribute('stroke-width', String(strokeWidth));
+          path.setAttribute('stroke-opacity', String(strokeOpacity));
+          path.setAttribute('stroke-linecap', 'round');
+          if (edge.kind === 'amqp') {
+            path.setAttribute('stroke-dasharray', '6,4');
+          }
+          path.setAttribute('marker-end', `url(#arrow-${edge.kind})`);
+          svg.appendChild(path);
+
+          if (edge.highlight) {
+            const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            dot.setAttribute('cx', String(x1));
+            dot.setAttribute('cy', String(y1));
+            dot.setAttribute('r', '4');
+            dot.setAttribute('fill', col);
+            dot.setAttribute('stroke', bgPanelColor);
+            dot.setAttribute('stroke-width', '1.5');
+            svg.appendChild(dot);
+          }
+
+          if (edge.label) {
+            // Avoid overlapping pill labels by nudging Y if colliding with an existing pill
+            const pillW = Math.max(84, edge.label.length * 6.4 + 14);
+            const pillH = 20;
+            let lx = Math.max(pillW / 2 + 4, Math.min(stageRect.width - pillW / 2 - 4, labelX));
+            let ly = labelY;
+            for (let tries = 0; tries < 6; tries++) {
+              const overlaps = labelRects.some(r =>
+                Math.abs(r.cx - lx) < (r.w + pillW) * 0.48 &&
+                Math.abs(r.cy - ly) < pillH + 3
+              );
+              if (!overlaps) break;
+              ly += (tries % 2 === 0 ? 1 : -1) * (pillH + 4) * Math.ceil((tries + 1) / 2);
+            }
+            labelRects.push({ cx: lx, cy: ly, w: pillW });
+
+            const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            rect.setAttribute('x', String(lx - pillW / 2));
+            rect.setAttribute('y', String(ly - pillH / 2));
+            rect.setAttribute('width', String(pillW));
+            rect.setAttribute('height', String(pillH));
+            rect.setAttribute('rx', '10');
+            rect.setAttribute('fill', bgPanelColor);
+            rect.setAttribute('fill-opacity', '0.96');
+            rect.setAttribute('stroke', col);
+            rect.setAttribute('stroke-width', '1.5');
+            svg.appendChild(rect);
+
+            const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            txt.setAttribute('x', String(lx));
+            txt.setAttribute('y', String(ly + 3.5));
+            txt.setAttribute('text-anchor', 'middle');
+            txt.setAttribute('font-size', '10.5');
+            txt.setAttribute('font-weight', '700');
+            txt.setAttribute('font-family', 'system-ui, -apple-system, sans-serif');
+            txt.setAttribute('fill', textColor);
+            txt.textContent = edge.label;
+            svg.appendChild(txt);
+          }
+        });
+      }
+
+      function renderInspector() {
+        const node = NODE_MAP[selectedNodeId] || NODES[0];
+        const turnLabels = node.turns.map(t => `<span class="meta-chip">${TURN_MAP[t].label}</span>`).join('');
+        const detailsList = node.details.map(d => `<li><code>${d}</code></li>`).join('');
+
+        const incoming = EDGES.filter(([, to]) => to === node.id).map(([from]) => from);
+        const outgoing = EDGES.filter(([from]) => from === node.id).map(([, to]) => to);
+
+        const jumpButtons = (ids) => {
+          const uniq = [...new Set(ids)];
+          if (!uniq.length) return '<span style="font-size:0.78rem;color:var(--text-soft)">Origen de flujo (sin nodo previo en el diagrama)</span>';
+          return uniq.map(id => `<button type="button" class="jump-btn" data-jump="${id}">${NODE_MAP[id].name}</button>`).join('');
+        };
+
+        inspectorContent.innerHTML = `
+          <h2>${node.name}</h2>
+          <div class="inspector-meta">
+            <span class="meta-chip">Capa ${node.layer}</span>
+            <span class="meta-chip">${node.badge}</span>
+            ${turnLabels}
+          </div>
+          <div class="sec-block">
+            <h3>¿Qué hace? (en criollo)</h3>
+            <p>${node.what}</p>
+          </div>
+          <div class="sec-block">
+            <h3>Archivos y símbolos clave</h3>
+            <ul>${detailsList}</ul>
+          </div>
+          <div class="sec-block">
+            <h3>Recibe llamadas desde</h3>
+            <div class="jump-list">${jumpButtons(incoming)}</div>
+          </div>
+          <div class="sec-block">
+            <h3>Dispara hacia</h3>
+            <div class="jump-list">${jumpButtons(outgoing)}</div>
+          </div>
+          <div class="sec-block">
+            <h3>Por qué existe (para responder al profe)</h3>
+            <div class="why-box">${node.why}</div>
+          </div>
+        `;
+
+        inspectorContent.querySelectorAll('[data-jump]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectedNodeId = btn.dataset.jump;
+            renderInspector();
+            renderState();
+          });
+        });
+      }
+
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        syncFilterUI();
+        renderState();
+      });
+
+      btnReset.addEventListener('click', () => {
+        activeFlow = 'all';
+        activeTurn = null;
+        searchQuery = '';
+        searchInput.value = '';
+        syncFilterUI();
+        renderState();
+      });
+
+      btnToggleArrows.addEventListener('click', () => {
+        showArrows = !showArrows;
+        btnToggleArrows.textContent = showArrows ? 'Flechas: ON' : 'Flechas: OFF';
+        btnToggleArrows.classList.toggle('active', showArrows);
+        drawEdges();
+      });
+
+      btnTheme.addEventListener('click', () => {
+        const html = document.documentElement;
+        const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        html.setAttribute('data-theme', next);
+        btnTheme.textContent = next === 'dark' ? '☀️ Modo claro' : '🌙 Modo oscuro';
+        drawEdges();
+      });
+
+      window.addEventListener('resize', () => {
+        requestAnimationFrame(drawEdges);
+      });
+
+      buildFilterButtons();
+      buildDiagram();
+      syncFilterUI();
+      renderInspector();
+      requestAnimationFrame(renderState);
+    })();
+  </script>
+</body>
+</html>
