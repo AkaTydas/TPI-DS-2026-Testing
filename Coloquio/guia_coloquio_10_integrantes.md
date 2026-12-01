@@ -51,7 +51,7 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
 | **7** | **Teo** — Lopez, Mateo Jeremias | Tarea real (`d47a094`) + Frontend/QA | Cancelación (`POST /reservas/:id/cancelar`), Cargo Tardío M7 (`409`/`422`), Lock Redis + `UPDATE` condicional, Frontend (`Vista Cliente` / `Consola QA`) y E2E Playwright | `RF-9.7`, `RNF-07`, `RNF-08`, `RNF-15` | 3:30 / 1:45 |
 | **8** | **Gus** — López, Gustavo Javier | Hilo Conductor 2 + Commit inicial (`ab5f09b`) | Activación Manual hacia M5 (`POST /reservas/:id/activar`), Lock Redis anti-doble despacho, `Idempotency-Key`, RBAC y Preparación Cloud (`DB_SSL`) | `RF-9.9`, `RNF-08`, `RNF-18`, `RNF-20` | 3:00 / 1:45 |
 | **9** | **Sol** — Fernández D'Elia, Sol | Bloque 2 | Webhook Idempotente desde M5 (`POST /reservas/:id/despacho`, `CONFIRMADA → ACTIVADA/VENCIDA`) + Historial Inmutable (`GET /reservas/:id/historial`) | `RF-9.10`, `RF-9.12` | 2:30 / 1:30 |
-| **10** | **Agustín** — Benítez, Agustín Nicolas | Bloque 2 + Cierre técnico | Scheduler Automático (`ReservationScheduler`: vencimientos, recordatorios únicos, auto-activación) + RabbitMQ (`reservas.events`) + M8 Notificaciones | `RF-9.8`, `RF-9.9`, `RF-9.11`, `RNF-10`, `RF-8.8` | 3:00 / 1:45 |
+| **10** | **Agustín** — Benítez, Agustín Nicolas | Bloque 2 + Cierre técnico | Scheduler Automático (`ReservationScheduler`: vencimientos, recordatorios únicos, auto-activación) + RabbitMQ (`movilidad.eventos`) + M8 Notificaciones | `RF-9.8`, `RF-9.9`, `RF-9.11`, `RNF-10`, `RF-8.8` | 3:00 / 1:45 |
 
 ---
 
@@ -67,8 +67,8 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
 - **Tiempo:** **3:00 min** (Normal) / **1:45 min** (Modo Turbo).
 
 #### 2. Recorrido técnico obligatorio (5 capas del PDF)
-- **API:** En `src/routes/reservationRoutes.ts` (L19–L21) entra `POST /reservas`, pasa por `authenticateToken` + `requireRoles(['CLIENTE', 'OPERADOR', 'SERVICIO', 'reservas-be', 'clientes-be'])`. En `src/controllers/reservationController.ts`, `CrearReservaSchema` (L37) valida el body con Zod (`DireccionSchema` L22, `ISO_DATETIME_TZ_REGEX` L7) y `ReservationController.crear` (L67) devuelve `201 Created` con header `Location: /reservas/{id}` (L86) — o `200` si ya existía por idempotencia.
-- **Negocio:** `ReservationService.crearReserva` en `src/services/reservationService.ts` (L73) verifica anti-IDOR (`user.sub !== data.clienteId` L80), consulta idempotencia previa (`L90` y `L110`), valida origen distinto a destino (`validarOrigenDestinoDistintos` L127) y delega a `AnticipationValidator.validar` (`src/services/anticipationValidator.ts` L5: formato ISO L8, zona horaria IANA L16, mínimo 30 min L33, máximo 30 días L41).
+- **API:** En `src/routes/reservationRoutes.ts` (L19–L21) entra `POST /reservas`, pasa por `authenticateToken` + `requireRoles(['CLIENTE', 'OPERADOR', 'SERVICIO', 'reservas-be', 'clientes-be'])`. En `src/controllers/reservationController.ts`, `CrearReservaSchema` usa `UbicacionEntradaSchema` (`Direccion` con coordenadas o `string` de dirección según OpenAPI `0.2.0`), valida fecha/vehículo con Zod y `ReservationController.crear` devuelve `201 Created` con header `Location: /reservas/{id}` — o `200` si ya existía por idempotencia.
+- **Negocio:** `ReservationService.crearReserva` en `src/services/reservationService.ts` verifica anti-IDOR (`user.sub !== data.clienteId`), consulta idempotencia previa (`coincideUbicacion`), valida ventana de anticipación en `AnticipationValidator.validar` (`30 min – 30 días`, ISO 8601 + IANA), resuelve ubicaciones en texto con `resolverUbicacion` (vía `M4Client.geocodificar` si entró `string`) y verifica origen distinto a destino (`validarOrigenDestinoDistintos`).
 - **Persistencia:** `IdempotencyRepository.obtener` (L14) y `guardar` (L38) en `src/repositories/idempotencyRepository.ts` guardan hash/clave en `registro_idempotencia` (`sql/01_init_schema.sql` L83). Si la clave vuelve con distinto payload devuelve `409 Conflict`. Luego `ReservationRepository.crear` (`src/repositories/reservationRepository.ts` L38) inserta en `reservas` (`sql/01_init_schema.sql` L9) y `HistoryRepository.registrar` (`src/repositories/historyRepository.ts` L14) registra en `historial_reservas` (`sql/01_init_schema.sql` L68).
 - **Servicios e infraestructura:** Usa un lock distribuido en Redis (`redisClient.acquireLock`, `src/services/reservationService.ts` L173) sobre la `claveIdempotencia` para frenar dos `POST` simultáneos en el mismo milisegundo (`L177` / `L192`).
 - **Integración:** Antes de confirmar la reserva en estado `CONFIRMADA`, consulta de forma síncrona a **M2** (`estadoCuenta.estado === 'BLOQUEADO'` L132), **M4** (`origen_valido && destino_valido` L151) y **M7** (cotización estimada). Al cerrar, notifica evento `reserva.creada` / `reserva.confirmada` vía **M8** / RabbitMQ.
@@ -169,9 +169,9 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
   - En `src/clients/m7Client.ts`, `M7Client.estimarTarifa` (L78) consulta primero **Redis** (`L85`, `redisClient.get` / `set` con **TTL de 10 minutos**) antes de invocar a M7, disminuyendo latencia y carga sobre Tarifas.
   - En `src/config/redis.ts`, `RedisManager.get` (L66) y `set` (L84) manejan fallos de forma segura sin tirar abajo la app.
 - **Integración:** Orquesta los adaptadores reales hacia el consorcio:
-  - **M2 (`src/clients/m2Client.ts`, L13):** `M2Client.verificarEstadoCuenta` → `GET /api/v1/clientes/:id/estado-cuenta` (chequea `ACTIVO` vs `BLOQUEADO`, 404 → `404`).
-  - **M4 (`src/clients/m4Client.ts`, L35):** `M4Client.validarYEstimar` → `GET /api/v1/rutas/estimacion` (devuelve `distancia_estimada_km` y `eta_minutos`).
-  - **M7 (`src/clients/m7Client.ts`, L78):** `M7Client.estimarTarifa` → `POST /api/v1/tarifas/estimaciones` (cotización con `tipo_vehiculo`).
+  - **M2 (`src/clients/m2Client.ts`):** `M2Client.verificarEstadoCuenta` → `GET /api/v1/clientes/:id/estado-cuenta` (`ACTIVO`/`BLOQUEADO`; `404`/`400` → `422 CLIENTE_INEXISTENTE`; `401`/`403` → `503`).
+  - **M4 (`src/clients/m4Client.ts`):** `M4Client.geocodificar` (`POST /api/v1/geocodificaciones` cuando llega texto; `coincidencias: []` → `422 FUERA_DE_COBERTURA`) y `M4Client.validarYEstimar` (`GET /api/v1/rutas/estimacion` → `distancia_estimada_km` y `eta_minutos`; errores `[400, 422, 429]` → `SOLICITUD_RECHAZADA_POR_M4`).
+  - **M7 (`src/clients/m7Client.ts`):** `M7Client.estimarTarifa` → `POST /api/v1/tarifas/estimaciones` (cotización con `tipo_vehiculo`).
 
 #### 3. Qué abrir en VS Code (en orden)
 1. `src/clients/httpClient.ts` (L31–L160)
@@ -321,7 +321,7 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
   1. Que la reserva exista (`L361`) y pertenezca al usuario o sea admin (`L370`).
   2. Estado editable (`PENDIENTE` o `CONFIRMADA`, L379) y **que no haya sido enviada a despacho todavía** (`!reserva.solicitudDespachoId`, L388).
   3. Que el viaje actual siga dentro de la ventana permitida (`minutosHastaViajeActual < config.anticipation.minMinutes`, L400).
-  4. Si cambia `zonaHoraria` o `fechaHora`, revalida con `AnticipationValidator.validar` (`L411`–`L417`); si cambian direcciones, verifica `validarOrigenDestinoDistintos` (`L426`).
+  4. Si cambia `zonaHoraria` o `fechaHora`, revalida con `AnticipationValidator.validar`; si `origen` o `destino` llegan como texto, resuelve coordenadas con `resolverUbicacion` (`M4Client.geocodificar`) y verifica `validarOrigenDestinoDistintos`.
   5. Si cambia origen, destino o tipo de vehículo (`L439`), recalcula tarifa/ruta.
 - **Persistencia:** Usa `ReservationRepository.actualizarCondicional` (`src/repositories/reservationRepository.ts` L226) en lugar de un `UPDATE` ciego, asegurando en SQL que el estado siga siendo válido al momento de escribir (`L511` en `reservationService.ts`). Además registra en `historial_reservas` (`HistoryRepository.registrar`) **exactamente qué cambió** (`valorAnterior` / `valorNuevo` + `actorRol`).
 - **Servicios e infraestructura:**
@@ -376,7 +376,7 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
 - **Servicios e infraestructura:**
   - Lock distribuido Redis (`acquireLock` + `releaseLock` con script Lua en `src/config/redis.ts` L118–L141) para que dos cancelaciones simultáneas no cobren dos veces.
   - **Frontend (`RNF-15`)** en `public/index.html` y `public/app.js`: **Vista Cliente** (con banner de feedback `#statusBanner`, chips rápidos, selector vehículo, reprogramación y modal `#modalCancel` con aviso de cargo tardío) + **Consola QA** (inspección HTTP, `⚡ 2x Cancelar` en paralelo para probar idempotencia/locks).
-  - **Testing (`RNF-07`):** **16 suites / 119 tests** en Jest + **5 tests E2E reales en Chromium** (`tests/e2e/e2e-server.ts` + `tests/e2e/reservas.spec.ts`, casos `E2E-1` a `E2E-5`).
+  - **Testing (`RNF-07`):** **16 suites / 128 tests** en Jest + **5 tests E2E reales en Chromium** (`tests/e2e/e2e-server.ts` + `tests/e2e/reservas.spec.ts`, casos `E2E-1` a `E2E-5`).
 - **Integración:** `M7Client.procesarCancelacion` (`src/clients/m7Client.ts` L144) llama a `POST /api/v1/cargos-cancelacion` en **M7 (Tarifas)**. Para lograr intercambiabilidad real en TP3, si M7 devuelve HTTP `409` (`CARGO_APLICADO`, L196) o HTTP `422` (`SIN_CARGO`, L205), no bloquea la cancelación de la reserva (`cargo_aplicado: 0`). Luego publica `reserva.cancelada` hacia **M8 / RabbitMQ**.
 
 #### 3. Qué abrir en VS Code (en orden)
@@ -391,7 +391,7 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
 
 #### 5. Guion de exposición + Frase de pase
 > *"Me encargué de la cancelación con cargo tardío (`RF-9.7`), la interfaz web (`RNF-15`) y el testing QA (`RNF-07`). Cuando alguien llama a `POST /reservas/:id/cancelar`, `CancelarReservaSchema` exige un motivo válido y `ReservationService.cancelarReserva` toma un lock en Redis para garantizar que dos cancelaciones paralelas no disparen doble cobro. Evaluamos si falta menos que la ventana gratuita configurada; si es cancelación tardía, `M7Client.procesarCancelacion` informa a M7 (`POST /api/v1/cargos-cancelacion`), contemplando incluso respuestas `409` o `422` de M7 de forma no bloqueante para que el pasajero nunca quede trabado. Luego hacemos `actualizarCondicional` en PostgreSQL y emitimos `reserva.cancelada`.*
-> *Todo esto el usuario lo opera desde `Vista Cliente` (o desde `Consola QA` para probar concurrencia con `⚡ 2x Cancelar`), respaldado por 119 tests en Jest y 5 flujos E2E reales en Playwright."*
+> *Todo esto el usuario lo opera desde `Vista Cliente` (o desde `Consola QA` para probar concurrencia con `⚡ 2x Cancelar`), respaldado por 128 tests en Jest y 5 flujos E2E reales en Playwright."*
 - **En Modo Turbo (1:45):** Mostrar solo `reservationService.ts` (L588–L663) + `m7Client.ts` (L196–L205) y el modal `#modalCancel` en pantalla.
 - **Frase de pase a Gus (dicha por Gus):** *"Ahora retomamos nuestra reserva principal que seguía `CONFIRMADA` (y que a Gianna como conductor todavía le dio `403`): vamos a ver cómo la activamos hacia M5 de manera segura y cómo dejamos el sistema preparado para Cloud."*
 
@@ -424,7 +424,7 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
 - **Negocio:** `ActivationService.activarReserva` en `src/services/activationService.ts` (L30) verifica permisos privilegiados (`esAutorizado` L36), controla el estado actual de la reserva y, si ya tenía `solicitudDespachoId`, evita re-despachar duplicados. Mide duración con `reservasActivacionDuracionHistogram` y suma `reservasActivacionesCounter`.
 - **Persistencia:** Usa `ReservationRepository.actualizarCondicional` (`src/repositories/reservationRepository.ts` L226) para asociar `solicitud_despacho_id` de forma atómica y `HistoryRepository.registrar` para auditar el envío a despacho. En preparación Cloud (`RNF-18`/`RNF-20`), `src/config/database.ts` (`pool` L92) habilita TLS (`DB_SSL=true` / `sslmode=require`, `rejectUnauthorized`) y sube `connectionTimeoutMillis` a `5000` ms para bases gestionadas (Supabase/Neon/RDS).
 - **Servicios e infraestructura:** Adquiere un lock distribuido en **Redis** (`redisClient.acquireLock`, `src/services/activationService.ts` L46) por `id` de reserva para impedir que el operador y el scheduler disparen dos órdenes simultáneas a M5. Luego invalida la caché Redis (`redisClient.del`) para que `CONDUCTOR` ya pase el chequeo anti-IDOR.
-- **Integración:** `M5Client.activarSolicitud` (`src/clients/m5Client.ts` L22) envía `POST /solicitudes/desde-reserva` hacia **M5 (Despacho)** enviando el header **`Idempotency-Key`** y token M2M (`getServiceToken`) para que M5 nunca genere dos viajes para una misma reserva.
+- **Integración:** `M5Client.activarSolicitud` (`src/clients/m5Client.ts` L22) envía `POST /solicitudes/desde-reserva` hacia **M5 (Despacho)** enviando el header **`Idempotency-Key`** y token M2M (`getServiceToken`). Mapea `409` → `409 CONFLICTO`, `422` → `422 REGLA_INCUMPLIDA`, `400` → `DATOS_INVALIDOS`, y `401`/`403`/`404` → `503 SERVICIO_NO_DISPONIBLE` (igual que el contrato `0.2.0`) para permitir reintentos sin confundir al usuario.
 
 #### 3. Qué abrir en VS Code (en orden)
 1. `src/routes/reservationRoutes.ts` (L69–L75) + `src/controllers/activationController.ts` (L17–L28)
@@ -472,7 +472,7 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
   - `POST /reservas/:id/despacho` (`src/routes/reservationRoutes.ts` L76–L82) exclusivo para `['SERVICIO', 'solicitud-be', 'reservas-be']`, atendido por `ActivationController.webhookDespacho` (`src/controllers/activationController.ts` L29).
   - `GET /reservas/:id/historial` (`src/routes/reservationRoutes.ts` L62–L68) accesible para `CLIENTE` (sus propios viajes), `OPERADOR` y `SERVICIO`, atendido por `ReservationController.historial` (`src/controllers/reservationController.ts` L229).
 - **Negocio:**
-  - `ActivationService.procesarWebhookDespacho` (`src/services/activationService.ts` L158) implementa la **máquina de estados finita e idempotente**: si M5 confirma asignación pasa de `CONFIRMADA` → `ACTIVADA`; si M5 informa rechazo/sin chofer pasa a `VENCIDA` (o estado terminal correspondiente); si el mismo webhook llega repetido, detecta la transición ya aplicada sin duplicar eventos ni romper con 500.
+  - `ActivationService.procesarWebhookDespacho` (`src/services/activationService.ts`) primero valida que si la reserva ya tenía `solicitudDespachoId`, el `solicitud_id` del webhook coincida (si difiere → `409 CONFLICTO`) y luego aplica la **máquina de estados finita e idempotente**: si `resultado === 'CONFIRMADA'` pasa `CONFIRMADA → ACTIVADA`; si es `'VENCIDA'` pasa a `VENCIDA`; si el mismo webhook llega repetido responde `200` sin duplicar eventos ni romper con `500`.
   - `ReservationService.consultarHistorial` (`src/services/reservationService.ts` L726) aplica anti-IDOR por `clienteId` para `CLIENTE` y devuelve la cronología ordenada.
 - **Persistencia:**
   - `ReservationRepository.actualizarCondicional` (`src/repositories/reservationRepository.ts` L226) asegura en PostgreSQL que la transición de estado solo aplique desde el estado previo válido.
@@ -487,7 +487,7 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
 4. `src/repositories/historyRepository.ts` (L14–L75)
 
 #### 4. Qué mostrar en vivo (UI / Consola QA)
-- En **Consola QA** (pestaña `#tabActivate`), simular el callback de M5 con `#btnWebhook` (`resultado: ASIGNADA`, pasando a `SERVICIO` o usando el token de servicio) → la reserva pasa a **`ACTIVADA`**.
+- En **Consola QA** (pestaña `#tabActivate`), simular el callback de M5 con `#btnWebhook` (`solicitud_id` coincidente y `resultado: CONFIRMADA`, usando token `SERVICIO`) → la reserva pasa a **`ACTIVADA`**.
 - Reenviar el mismo webhook para probar idempotencia, y luego abrir **Historial** (`#btnHistory` o desde Vista Cliente `#modalHistory`) para recorrer toda la línea de tiempo: creación → modificación → activación.
 
 #### 5. Guion de exposición + Frase de pase
@@ -497,7 +497,7 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
 - **Frase de pase a Agustín (dicha por Gus):** *"Hasta acá mostramos todo lo que pasa cuando un usuario o un operador aprieta un botón. Pero ¿qué pasa con las reservas cuando nadie está mirando: los recordatorios 1 hora antes, la auto-activación a 20 minutos y los vencimientos? Con eso y RabbitMQ cerramos con Agustín."*
 
 #### 6. 3 preguntas típicas del tribunal
-1. **¿Qué pasa si M5 manda dos veces el webhook con `ASIGNADA`?**
+1. **¿Qué pasa si M5 manda dos veces el webhook con `CONFIRMADA`?**
    - *Respuesta:* Como `procesarWebhookDespacho` verifica si ya está en `ACTIVADA` con ese mismo `solicitudDespachoId`, responde `200` de forma idempotente sin volver a escribir en historial ni re-notificar a M8.
 2. **¿Un cliente puede ver el historial de la reserva de otro cliente?**
    - *Respuesta:* No; `ReservationService.consultarHistorial` (`L726`) chequea el `sub` igual que en `obtenerPorId`.
@@ -511,7 +511,7 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
 
 ---
 
-### Turno 10 — Agustín (`Benítez, Agustín Nicolas`) — Scheduler Automático, RabbitMQ (`reservas.events`) & Notificaciones M8
+### Turno 10 — Agustín (`Benítez, Agustín Nicolas`) — Scheduler Automático, RabbitMQ (`movilidad.eventos`) & Notificaciones M8
 
 #### 1. Datos clave
 - **Rol:** Bloque 2 — Procesos autónomos en segundo plano y mensajería asíncrona desacoplada.
@@ -530,7 +530,7 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
   - `obtenerPendientesDeActivacion` (L291).
 - **Servicios e infraestructura:**
   - **Locks en Redis** para evitar que en entornos multirréplica (ej. 2 contenedores de M9) dos instancias disparen el mismo recordatorio o vencimiento al mismo tiempo.
-  - **RabbitMQ (`src/config/rabbitmq.ts`)**: `RabbitMQManager.publishEvent` (L87) publica mensajes JSON persistentes en el exchange tipo **topic** **`reservas.events`** con `evento_id` UUID (`reserva.creada`, `reserva.confirmada`, `reserva.modificada`, `reserva.recordatorio`, `reserva.cancelada`, `reserva.activada`, `reserva.vencida`). Si se cae la conexión, `ensureConnected` (L16) permite recuperar el canal desde `/health`.
+  - **RabbitMQ (`src/config/rabbitmq.ts`)**: `RabbitMQManager.publishEvent` (L87) publica mensajes JSON persistentes (`appId: 'M9'`) en el exchange tipo **topic** **`movilidad.eventos`** con `evento_id` UUID (`reserva.creada`, `reserva.confirmada`, `reserva.modificada`, `reserva.recordatorio`, `reserva.cancelada`, `reserva.activada`, `reserva.vencida`). Si se cae la conexión, `ensureConnected` (L16) permite recuperar el canal desde `/health`.
 - **Integración:** `M8Client.notificarEvento` (`src/clients/m8Client.ts` L34) prioriza publicar en **RabbitMQ** (`if (publishedToBroker)` L91) para desacoplar las notificaciones; si el broker no estuviera disponible (o en modo fallback configurado), envía el evento en formato `EventoEntrada` camelCase por HTTP `POST /api/v1/eventos` hacia **M8 (Notificaciones)**.
 
 #### 3. Qué abrir en VS Code (en orden)
@@ -540,20 +540,20 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
 4. `src/clients/m8Client.ts` (L34–L110)
 
 #### 4. Qué mostrar en vivo (UI / Consola QA)
-- Mostrar en `Consola QA` que el estado `RabbitMQ` está en verde y señalar en los logs de Docker/terminal los eventos JSON estructurados publicados en `reservas.events` (con `evento_id` UUID y `routingKey`), explicando los 3 ciclos de `ReservationScheduler`.
+- Mostrar en `Consola QA` que el estado `RabbitMQ` está en verde y señalar en los logs de Docker/terminal los eventos JSON estructurados publicados en `movilidad.eventos` (con `evento_id` UUID, `appId: 'M9'` y `routingKey`), explicando los 3 ciclos de `ReservationScheduler`.
 
 #### 5. Guion de exposición + Frase de cierre
 > *"Para cerrar el módulo, muestro cómo trabaja M9 en segundo plano y cómo notifica de forma asíncrona. En `src/services/schedulerService.ts`, `ReservationScheduler.ejecutarCiclo` corre tres tareas periódicas: `procesarVencimientos` para expirar reservas vencidas, `procesarRecordatorios` para avisar 1 hora antes del viaje, y la activación automática hacia M5 cuando faltan 20 minutos.*
 > *Para que dos réplicas no manden dos recordatorios ni venzan dos veces, nos apoyamos en locks de Redis y en actualizaciones condicionales como `marcarRecordatorioEnviado` (`WHERE recordatorio_enviado_en IS NULL`) en PostgreSQL.*
-> *Finalmente, cada evento del ciclo de vida viaja por `M8Client.notificarEvento`: primero intenta publicar en RabbitMQ (`RabbitMQManager.publishEvent`) sobre el exchange topic `reservas.events` con `evento_id` UUID para tolerar picos y desacoplarse de M8, y mantiene el fallback HTTP a `POST /api/v1/eventos`."*
+> *Finalmente, cada evento del ciclo de vida viaja por `M8Client.notificarEvento`: primero intenta publicar en RabbitMQ (`RabbitMQManager.publishEvent`) sobre el exchange topic `movilidad.eventos` con `appId: 'M9'` y `evento_id` UUID para tolerar picos y desacoplarse de M8, y mantiene el fallback HTTP a `POST /api/v1/eventos`."*
 - **En Modo Turbo (1:45):** Mostrar `schedulerService.ts` (`procesarRecordatorios` L121 y `ejecutarCiclo` L185) + `rabbitmq.ts` (`publishEvent` L87).
-- **Cierre conjunto (Pablo o Gus):** *"Con esto recorrimos el ciclo completo de M9 — desde la creación con idempotencia, Keycloak, resiliencia, caché/locks en Redis y SQL atómico, hasta despacho con M5, auditoría y eventos en RabbitMQ — con 119 tests en Jest y 5 E2E reales en Playwright pasando. Quedamos atentos a sus preguntas."*
+- **Cierre conjunto (Pablo o Gus):** *"Con esto recorrimos el ciclo completo de M9 — desde la creación con idempotencia, Keycloak, resiliencia, caché/locks en Redis y SQL atómico, hasta despacho con M5, auditoría y eventos en RabbitMQ — con 128 tests en Jest y 5 E2E reales en Playwright pasando. Quedamos atentos a sus preguntas."*
 
 #### 6. 3 preguntas típicas del tribunal
 1. **¿Cómo garantizan que `RF-9.8` no envíe dos recordatorios para la misma reserva?**
    - *Respuesta:* Triple barrera: query filtrada (`recordatorio_enviado_en IS NULL`, índice `idx_reservas_recordatorio`), lock en Redis por reserva, y `marcarRecordatorioEnviado` con `UPDATE` condicional en PostgreSQL (`reservationRepository.ts` L367).
 2. **¿Qué diferencia hay entre notificar por RabbitMQ y por HTTP a M8?**
-   - *Respuesta:* RabbitMQ desacopla a M9: si M8 se reinicia o está lento, el mensaje persiste en el exchange topic `reservas.events` con `evento_id` UUID hasta ser consumido, sin trabar el endpoint ni el scheduler.
+   - *Respuesta:* RabbitMQ desacopla a M9: si M8 se reinicia o está lento, el mensaje persiste en el exchange topic `movilidad.eventos` con `evento_id` UUID hasta ser consumido, sin trabar el endpoint ni el scheduler.
 3. **¿Qué pasa si M8 no está escuchando la cola o el broker se desconectó?**
    - *Respuesta:* `M8Client.notificarEvento` evalúa el retorno booleano de `publishEvent` (`L91`) y puede caer al endpoint HTTP `POST /api/v1/eventos`, mientras `/health` intenta reconectar RabbitMQ mediante `ensureConnected()`.
 
@@ -561,7 +561,7 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
 - [explicacion_commits_auditoria_tp2.md](../Explicaciones/TPI-Principal/explicacion_commits_auditoria_tp2.md) — Implementación de recordatorios `RF-9.8`, auto-expiración `RF-9.11` y corrección del doble envío en RabbitMQ + cierre limpio (*graceful shutdown*).
 - [explicacion_avance_tp3.md](../Explicaciones/TPI-Principal/explicacion_avance_tp3.md) — Reconexión automática de RabbitMQ (`RabbitMQManager.ensureConnected`) con cooldown de 3000 ms desde `/health`.
 - [explicacion_integracion_real_y_frontend.md](../Explicaciones/TPI-Principal/explicacion_integracion_real_y_frontend.md) — Formato real `EventoEntrada` camelCase hacia M8 Notificaciones.
-- [glosario_tecnico_y_archivos_m9.md](./glosario_tecnico_y_archivos_m9.md) — **Bloque F** completo (RabbitMQ, `reservas.events`, `routingKey`, `evento_id` UUID y `ReservationScheduler`).
+- [glosario_tecnico_y_archivos_m9.md](./glosario_tecnico_y_archivos_m9.md) — **Bloque F** completo (RabbitMQ, `movilidad.eventos`, `appId: 'M9'`, `routingKey`, `evento_id` UUID y `ReservationScheduler`).
 
 ---
 
@@ -584,4 +584,4 @@ Si el tribunal dispara una pregunta cruzada o le pregunta a alguien sobre otro a
 | **"¿Cómo manejan errores de PostgreSQL (`22P02`, `23505`)?"** | `src/config/database.ts` + `src/middlewares/errorHandler.ts` | `mapDatabaseError` (L58), `errorHandler` (L6) | Mapean códigos SQL (`22P02` UUID inválido, `23505` duplicado) a `AppError` y devuelven `{ codigo, mensaje, detalle }`. |
 | **"¿Cómo sabe el navegador a qué Keycloak redirigir sin hardcodear URLs?"** | `src/routes/healthRoutes.ts` + `public/app.js` | `GET /config` (`publicConfig` L39), `startKeycloakPkceLogin` | El frontend consulta `GET /config` al iniciar y ejecuta Authorization Code + PKCE `S256` contra esa URL/client públicos. |
 | **"¿Cómo aseguran HTTPS y proxys inversos en la nube?"** | `src/app.ts` + `src/config/database.ts` | `trust proxy` / HSTS (L25), `pool` (L92) | Express activa `trust proxy` + header HSTS tras proxy HTTPS, y el pool de Postgres activa TLS con `DB_SSL=true` o `sslmode=require`. |
-| **"¿Qué cobertura de tests automatizados tienen?"** | `tests/` | Jest (`npm test`) + Playwright (`npm run test:e2e`) | **16 suites / 119 tests** unitarios e integración en Jest + **5 flujos E2E** reales en navegador Chromium con Playwright. |
+| **"¿Qué cobertura de tests automatizados tienen?"** | `tests/` | Jest (`npm test`) + Playwright (`npm run test:e2e`) | **16 suites / 128 tests** unitarios e integración en Jest + **5 flujos E2E** reales en navegador Chromium con Playwright. |

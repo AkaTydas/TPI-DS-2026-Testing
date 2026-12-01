@@ -121,7 +121,7 @@ npm run dev
 # Verificar sintaxis JS del frontend sin abrir navegador
 node --check public/app.js
 
-# Correr TODA la suite Jest (unitarios + integración: 16 suites / 119 tests)
+# Correr TODA la suite Jest (unitarios + integración: 16 suites / 128 tests)
 npm test
 
 # Correr con reporte de cobertura
@@ -277,9 +277,12 @@ curl -i -s -X PATCH "$API/reservas/$RESERVA_ID" \
 curl -i -s -X POST "$API/reservas/$RESERVA_ID/activar" \
   -H "Authorization: Bearer $TOK_CLIENTE"
 
-# 2) Activar con token OPERADOR -> 200 OK (asigna solicitudDespachoId hacia M5)
-curl -i -s -X POST "$API/reservas/$RESERVA_ID/activar" \
-  -H "Authorization: Bearer $TOK_OPERADOR"
+# 2) Activar con token OPERADOR -> 200 OK y capturar solicitudDespachoId real
+RESP_ACT=$(curl -s -X POST "$API/reservas/$RESERVA_ID/activar" \
+  -H "Authorization: Bearer $TOK_OPERADOR")
+echo "$RESP_ACT"
+export SOLICITUD_ID="$(echo "$RESP_ACT" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8'));process.stdout.write(d.solicitudDespachoId || '')")"
+echo "SOLICITUD_ID=$SOLICITUD_ID"
 
 # 3) Repetir GET con CONDUCTOR -> ahora SÍ devuelve 200 OK
 curl -i -s "$API/reservas/$RESERVA_ID" -H "Authorization: Bearer $TOK_CONDUCTOR"
@@ -287,13 +290,19 @@ curl -i -s "$API/reservas/$RESERVA_ID" -H "Authorization: Bearer $TOK_CONDUCTOR"
 
 ### Bloque 7 — Webhook M5 e Historial Inmutable (`Sol`)
 ```bash
-# 1) Callback webhook desde M5 (requiere SERVICIO / solicitud-be / reservas-be) -> ACTIVADA
+# 1) Probar 409 CONFLICTO si M5 manda un solicitud_id distinto al asignado
 curl -i -s -X POST "$API/reservas/$RESERVA_ID/despacho" \
   -H "Authorization: Bearer $TOK_SERVICIO" \
   -H "Content-Type: application/json" \
-  -d '{"resultado":"ASIGNADA"}'
+  -d "{\"solicitud_id\":\"sol-erronea-999\",\"resultado\":\"CONFIRMADA\",\"fecha\":\"$(date -u '+%Y-%m-%dT%H:%M:%SZ')\"}"
 
-# 2) Consultar historial completo auditable (RF-9.12)
+# 2) Callback webhook válido desde M5 (requiere SERVICIO / solicitud-be / reservas-be) -> ACTIVADA
+curl -i -s -X POST "$API/reservas/$RESERVA_ID/despacho" \
+  -H "Authorization: Bearer $TOK_SERVICIO" \
+  -H "Content-Type: application/json" \
+  -d "{\"solicitud_id\":\"$SOLICITUD_ID\",\"resultado\":\"CONFIRMADA\",\"fecha\":\"$(date -u '+%Y-%m-%dT%H:%M:%SZ')\"}"
+
+# 3) Consultar historial completo auditable (RF-9.12)
 curl -i -s "$API/reservas/$RESERVA_ID/historial" \
   -H "Authorization: Bearer $TOK_CLIENTE"
 ```
@@ -371,10 +380,10 @@ docker exec -it m9-redis redis-cli MONITOR
 ```
 
 ### RabbitMQ (`m9-rabbitmq`)
-- **UI visual:** `http://localhost:15672` (usuario **`guest`**, contraseña **`guest`**) → pestaña **Exchanges** → clic en **`reservas.events`**.
+- **UI visual:** `http://localhost:15672` (usuario **`guest`**, contraseña **`guest`**) → pestaña **Exchanges** → clic en **`movilidad.eventos`**.
 - **Por consola:**
 ```bash
-# Listar exchanges activos (debe figurar reservas.events tipo topic)
+# Listar exchanges activos (debe figurar movilidad.eventos tipo topic)
 docker exec m9-rabbitmq rabbitmqctl list_exchanges
 
 # Listar colas y cantidad de mensajes listos / sin consumir

@@ -100,15 +100,26 @@ Este documento resume todo lo que se implementó en el repositorio principal (`2
 
 ---
 
-## 5. Resultados de Verificación Ejecutados
+## 5. Alineación Final al Contrato OpenAPI `0.2.0` (Consorcio / Grupo 9)
 
-Después de todos los cambios descriptos, se corrieron las verificaciones completas y todas pasaron sin errores:
+- **`openapi.yaml` idéntico bit a bit:** Sincronizado con `openapi.yaml` `0.2.0` de Grupo 9 (`401`, `403`, `503`, `409` en `/despacho`, `UbicacionEntrada`, sin menciones viejas a Render/mocks).
+- **Webhook M5 (`src/services/activationService.ts`):** Valida que si la reserva ya tiene `solicitudDespachoId`, el `solicitud_id` entrante coincida; si difiere devuelve `409 CONFLICTO`.
+- **Errores M5 (`src/clients/m5Client.ts`) y M2 (`src/clients/m2Client.ts`):** `M5Client` mapea `409`/`422`/`400` como errores de negocio y `401`/`403`/`404` como `503 SERVICIO_NO_DISPONIBLE`; `M2Client` mapea `404`/`400` a `422 REGLA_INCUMPLIDA` (`CLIENTE_INEXISTENTE`).
+- **Direcciones en texto + geocodificación M4 (`src/clients/m4Client.ts`, `reservationController.ts`, `reservationService.ts`):** `UbicacionEntradaSchema` acepta `Direccion` o `string` (geocodificado vía `POST /api/v1/geocodificaciones` con `coincidencias: []` → `422 FUERA_DE_COBERTURA` y `[400, 422, 429]` → `SOLICITUD_RECHAZADA_POR_M4`).
+- **RabbitMQ M8 (`src/config/env.ts`, `rabbitmq.ts`, `.env.example`, `docker-compose.yml`):** Exchange por defecto actualizado a `movilidad.eventos` y agregado `appId: 'M9'` al publicar eventos.
+
+---
+
+## 6. Resultados de Verificación Ejecutados
+
+Después de todas las adaptaciones descriptas, se corrieron las verificaciones completas y todas pasaron sin errores:
 
 | Verificación | Comando | Resultado observado |
 | :--- | :--- | :--- |
+| Contrato bit a bit | `diff -q openapi.yaml ../Pruebas-Integracion/2026-09-TPI/api/openapi.yaml` | Idéntico (`0` diferencias) |
 | Sintaxis Frontend | `node --check public/app.js` | Código de salida `0` |
 | Compilación TypeScript | `npm run build` | Código de salida `0` (`0` errores) |
-| Suite Jest (unit + integration) | `npm test` | **16/16 suites** pasadas, **119/119 tests** pasados |
-| Suite E2E Playwright (Chromium) | `npm run test:e2e` | **5/5 tests** pasados (`7.5s`) |
+| Suite Jest (unit + integration) | `npm test` | **16/16 suites** pasadas, **128/128 tests** pasados |
+| Suite E2E Playwright (Chromium) | `npm run test:e2e` | **5/5 tests** pasados (`9.9s`) |
 
 Además se comprobó con `git status -s` que no se modificó ningún archivo de infraestructura/Grafana de 5.º año.

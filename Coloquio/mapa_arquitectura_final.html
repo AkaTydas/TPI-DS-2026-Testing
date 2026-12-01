@@ -536,7 +536,7 @@
         <span class="legend-item"><span class="dot" style="background: var(--accent);"></span> HTTP / REST Síncrono</span>
         <span class="legend-item"><span class="dot" style="background: var(--sql);"></span> PostgreSQL (SQL Parametrizado + SSL)</span>
         <span class="legend-item"><span class="dot" style="background: var(--redis);"></span> Redis (Caché TTL + Locks NX/Lua)</span>
-        <span class="legend-item"><span class="dot" style="background: var(--amqp);"></span> RabbitMQ (AMQP Topic <code>reservas.events</code>)</span>
+        <span class="legend-item"><span class="dot" style="background: var(--amqp);"></span> RabbitMQ (AMQP Topic <code>movilidad.eventos</code>)</span>
         <span class="legend-item"><span class="dot" style="background: var(--accent-2);"></span> Seguridad OIDC / JWKS RS256</span>
         <span class="legend-item"><span class="dot" style="background: var(--ok);"></span> Telemetría / Health / E2E</span>
       </div>
@@ -589,30 +589,30 @@
           id: 'swagger',
           layer: 0,
           name: 'Swagger UI & Contrato OpenAPI',
-          badge: 'OpenAPI 3.1',
+          badge: 'OpenAPI 3.0.3 (0.2.0)',
           file: 'openapi.yaml + src/routes/docRoutes.ts',
-          short: 'Documentación interactiva en GET /docs y YAML crudo en GET /openapi.yaml.',
+          short: 'Documentación interactiva en GET /docs y YAML idéntico bit a bit al de G9 (v0.2.0).',
           turns: [1, 5],
           flows: ['all', 'crear', 'listar'],
-          what: 'Expone el contrato oficial unificado entre Grupo 8 y Grupo 9 para probar endpoints directamente desde el navegador.',
+          what: 'Expone el contrato oficial unificado (v0.2.0) entre Grupo 8 y Grupo 9 para probar endpoints directamente desde el navegador.',
           details: [
             'src/routes/docRoutes.ts: GET /docs (swagger-ui-express) y GET /openapi.yaml',
-            'openapi.yaml: definición compartida de rutas, schemas, errores y headers DS-04'
+            'openapi.yaml (v0.2.0): contrato idéntico bit a bit al de G9 (incluye 401/403/503, 409 en /despacho y UbicacionEntrada)'
           ],
-          why: 'Garantiza intercambiabilidad entre módulos gemelos (G8 y G9) y permite a otros equipos integrar sin leer nuestro código fuente.'
+          why: 'Garantiza intercambiabilidad total entre módulos gemelos (G8 y G9) y permite a otros equipos integrar sin leer nuestro código fuente.'
         },
         {
           id: 'tests',
           layer: 0,
           name: 'Suites Jest + Playwright E2E + k6',
-          badge: '119 Jest + 5 E2E',
+          badge: '128 Jest + 5 E2E',
           file: 'tests/unit/* + tests/integration/* + tests/e2e/* + k6/*',
           short: 'Pruebas unitarias, integración real, navegador Chromium E2E y carga k6.',
           turns: [3, 7],
           flows: ['all', 'cancelar'],
           what: 'Valida automáticamente todo el backend y el frontend antes de cada entrega o cambio.',
           details: [
-            'npm test: 16 suites / 119 tests pasando (unitarios + integración con Postgres/Redis/Rabbit)',
+            'npm test: 16 suites / 128 tests pasando (unitarios + integración con Postgres/Redis/Rabbit)',
             'tests/e2e/e2e-server.ts (JWKS mock :18080 + M9 :18089) + tests/e2e/reservas.spec.ts (E2E-1 a E2E-5)',
             'k6/reservas-load.js + k6/jwks-mock.js + k6/openapi-mocks.js para estrés y pruebas locales'
           ],
@@ -711,19 +711,19 @@
           name: 'Rutas & Controlador de Reservas',
           badge: 'REST /reservas',
           file: 'src/routes/reservationRoutes.ts + src/controllers/reservationController.ts',
-          short: 'Valida esquemas Zod, UUIDs, Location 201 y paginación DS-04 (headers X-Total-*).',
+          short: 'Valida esquemas Zod (UbicacionEntrada), UUIDs, Location 201 y paginación DS-04.',
           turns: [1, 4, 5, 6, 7],
           flows: ['all', 'crear', 'consultar', 'listar', 'reprogramar', 'cancelar'],
-          what: 'Define los 6 endpoints CRUD/negocio del pasajero y operador. Valida formato de entrada antes de entrar a la capa de servicio.',
+          what: 'Define los 6 endpoints CRUD/negocio del pasajero y operador. Valida formato de entrada (objeto con coords o string de dirección) antes de entrar a la capa de servicio.',
           details: [
-            'POST /reservas (L19) -> crear (L67): CrearReservaSchema (L37), header Location en 201 (L86)',
-            'GET /reservas (L26) -> listar (L111): page/size (L129-L161) y headers X-Total-Count, X-Page, X-Page-Size, X-Total-Pages',
-            'GET /:id (L33) -> obtenerPorId (L179) con assertValidUuid (L11)',
-            'PATCH /:id (L48) -> modificar (L191, ModificarReservaSchema L49)',
-            'POST /:id/cancelar (L55) -> cancelar (L210, CancelarReservaSchema L62)',
-            'GET /:id/historial (L62) -> historial (L229)'
+            'POST /reservas -> crear: CrearReservaSchema con UbicacionEntradaSchema (Direccion | string), header Location en 201',
+            'GET /reservas -> listar: page/size y headers X-Total-Count, X-Page, X-Page-Size, X-Total-Pages',
+            'GET /:id -> obtenerPorId con assertValidUuid',
+            'PATCH /:id -> modificar (ModificarReservaSchema con UbicacionEntradaSchema)',
+            'POST /:id/cancelar -> cancelar (CancelarReservaSchema)',
+            'GET /:id/historial -> historial'
           ],
-          why: 'Separa el transporte HTTP/validación sintáctica (Zod) de la lógica de negocio pura, cumpliendo DS-04 del consorcio.'
+          why: 'Separa el transporte HTTP/validación sintáctica (Zod) de la lógica de negocio pura, cumpliendo OpenAPI 0.2.0 y DS-04.'
         },
         {
           id: 'actCtrl',
@@ -755,11 +755,11 @@
           what: 'Concentra las reglas de negocio de las reservas: ventana de anticipación (30m–30d), propiedad por sub (anti-IDOR, más regla CONDUCTOR 403->200), locks Redis, revalidación y cancelación con ventana gratuita.',
           details: [
             'AnticipationValidator.validar (L5): ISO 8601, IANA timezone, 30 min a 30 días',
-            'crearReserva (L73): anti-IDOR L80, idempotencia L90/L110, lock Redis L173, M2/M4/M7',
-            'obtenerPorId (L287): cache Redis L293/L302, control CONDUCTOR solo activadas L322',
-            'modificarReserva (L341): lock L349, estado editable L379, revalidación M2/M4/M7 L430–L456',
-            'cancelarReserva (L572): lock L588, cargo tardío M7, actualizarCondicional L663',
-            'consultarHistorial (L726): historial auditable con control de propietario'
+            'crearReserva: anti-IDOR, idempotencia, resolverUbicacion (M4 geocodificar si es texto), lock Redis, M2/M4/M7',
+            'obtenerPorId: cache Redis 60s, control CONDUCTOR solo activadas',
+            'modificarReserva: lock, estado editable, resolverUbicacion, revalidación M2/M4/M7',
+            'cancelarReserva: lock, cargo tardío M7, actualizarCondicional',
+            'consultarHistorial: historial auditable con control de propietario'
           ],
           why: 'Centraliza todas las invariantes del dominio para que ni el controlador ni el repositorio tengan reglas dispersas.'
         },
@@ -772,10 +772,10 @@
           short: 'Envía despacho idempotente a M5 con lock Redis y procesa webhook CONFIRMADA -> ACTIVADA/VENCIDA.',
           turns: [8, 9],
           flows: ['all', 'activar'],
-          what: 'Coordina la activación manual o automática hacia M5 evitando dobles envíos con Redis lock + Idempotency-Key, y aplica de forma idempotente la respuesta asíncrona del webhook.',
+          what: 'Coordina la activación manual o automática hacia M5 evitando dobles envíos con Redis lock + Idempotency-Key, valida solicitud_id (409 CONFLICTO si no coincide) y aplica de forma idempotente la respuesta asíncrona del webhook.',
           details: [
-            'activarReserva (L30): valida autorización (L36), adquiere lock Redis (L46), invoca M5Client, actualiza solicitudDespachoId',
-            'procesarWebhookDespacho (L158): transición atómica CONFIRMADA -> ACTIVADA / VENCIDA sin duplicar si reintentan',
+            'activarReserva: valida autorización, adquiere lock Redis, invoca M5Client, actualiza solicitudDespachoId',
+            'procesarWebhookDespacho: valida coincidencia de solicitud_id (409 CONFLICTO) + transición atómica CONFIRMADA -> ACTIVADA / VENCIDA',
             'Registra métricas en reservasActivacionesCounter y reservasActivacionDuracionHistogram'
           ],
           why: 'Evita asignar dos choferes al mismo viaje ante concurrencia entre operador manual y scheduler automático.'
@@ -853,16 +853,16 @@
         {
           id: 'rabbitmq',
           layer: 4,
-          name: 'RabbitMQ 3 (Exchange reservas.events)',
+          name: 'RabbitMQ 3 (Exchange movilidad.eventos)',
           badge: 'AMQP Broker',
           file: 'src/config/rabbitmq.ts',
-          short: 'Publica eventos persistentes con evento_id UUID al topic exchange reservas.events y auto-reconecta.',
+          short: 'Publica eventos persistentes (appId: M9) al topic exchange movilidad.eventos y auto-reconecta.',
           turns: [5, 10],
           flows: ['all', 'crear', 'reprogramar', 'cancelar', 'activar', 'scheduler', 'listar'],
           what: 'Cola de mensajería asíncrona AMQP. Desacopla a M9 de M8 Notificaciones cuando ocurren transiciones de estado.',
           details: [
             'ensureConnected (L16): cooldown 3000ms invocado desde GET /health para auto-recuperación',
-            'connect (L31) + publishEvent (L87): topic exchange reservas.events, routing keys reserva.creada / modificada / recordatorio / cancelada / activada / vencida'
+            'connect (L31) + publishEvent (L87): topic exchange movilidad.eventos (appId: "M9"), routing keys reserva.creada / confirmada / modificada / recordatorio / cancelada / activada / vencida'
           ],
           why: 'Evita perder avisos si M8 se reinicia o sufre picos de carga (RNF-10 / RF-8.8).'
         },
@@ -923,15 +923,16 @@
           name: 'M2 (Clientes) & M4 (Ubicación)',
           badge: 'Externos M2/M4',
           file: 'src/clients/m2Client.ts + src/clients/m4Client.ts',
-          short: 'M2 verifica cuenta ACTIVO/BLOQUEADO; M4 valida cobertura y calcula distancia/ETA.',
+          short: 'M2 valida cuenta (404/400 -> 422 CLIENTE_INEXISTENTE); M4 geocodifica texto y estima ruta/ETA.',
           turns: [1, 3, 6],
           flows: ['all', 'crear', 'resiliencia', 'reprogramar'],
           what: 'Adaptadores HTTP síncronos que validan precondiciones de negocio antes de confirmar o modificar una reserva.',
           details: [
-            'M2Client.verificarEstadoCuenta (L13): GET /api/v1/clientes/:id/estado-cuenta',
-            'M4Client.validarYEstimar (L35): GET /api/v1/rutas/estimacion -> distancia_estimada_km y eta_minutos'
+            'M2Client.verificarEstadoCuenta: GET /api/v1/clientes/:id/estado-cuenta (404/400 -> 422 CLIENTE_INEXISTENTE, 401/403 -> 503)',
+            'M4Client.geocodificar: POST /api/v1/geocodificaciones (string -> coords; vacío -> 422 FUERA_DE_COBERTURA)',
+            'M4Client.validarYEstimar: GET /api/v1/rutas/estimacion ([400,422,429] -> SOLICITUD_RECHAZADA_POR_M4)'
           ],
-          why: 'Evita reservar viajes a cuentas bloqueadas o en zonas fuera de cobertura (RF-9.2 / RF-9.3).'
+          why: 'Evita reservar viajes a cuentas inexistentes/bloqueadas o en zonas fuera de cobertura (RF-9.2 / RF-9.3).'
         },
         {
           id: 'm7',
@@ -955,13 +956,13 @@
           name: 'M5 — Despacho de Viajes',
           badge: 'Externo M5',
           file: 'src/clients/m5Client.ts + POST /reservas/:id/despacho',
-          short: 'Recibe POST /solicitudes/desde-reserva con Idempotency-Key y responde por webhook a M9.',
+          short: 'Recibe POST /solicitudes/desde-reserva (409/422/400 vs 503) y responde webhook CONFIRMADA/VENCIDA.',
           turns: [8, 9, 10],
           flows: ['all', 'activar', 'scheduler'],
           what: 'Módulo encargado de buscar y asignar conductores en tiempo real cuando llega la hora de la reserva.',
           details: [
-            'M5Client.activarSolicitud (L22): POST /solicitudes/desde-reserva con Idempotency-Key',
-            'M5 luego invoca POST /reservas/:id/despacho con resultado ASIGNADA/RECHAZADA'
+            'M5Client.activarSolicitud: POST /solicitudes/desde-reserva con Idempotency-Key (409/422/400 negocio; 401/403/404 -> 503)',
+            'M5 luego invoca POST /reservas/:id/despacho con resultado CONFIRMADA o VENCIDA y solicitud_id coincidente'
           ],
           why: 'Conecta el mundo programado (M9) con el despacho en vivo (M5) mediante contrato idempotente.'
         },
@@ -971,12 +972,12 @@
           name: 'M8 — Notificaciones',
           badge: 'Externo M8',
           file: 'src/clients/m8Client.ts',
-          short: 'Recibe eventos camelCase vía RabbitMQ (reservas.events) o fallback HTTP POST /api/v1/eventos.',
+          short: 'Recibe eventos camelCase vía RabbitMQ (movilidad.eventos) o fallback HTTP POST /api/v1/eventos.',
           turns: [10],
           flows: ['all', 'crear', 'reprogramar', 'cancelar', 'activar', 'scheduler'],
           what: 'Notifica a pasajeros/conductores ante creación, modificación, recordatorio 1h antes, cancelación, activación o vencimiento.',
           details: [
-            'M8Client.notificarEvento (L34): intenta RabbitMQ primero (if (publishedToBroker) L91) y mantiene fallback HTTP POST /api/v1/eventos'
+            'M8Client.notificarEvento: publica en RabbitMQ movilidad.eventos (appId: "M9") y mantiene fallback HTTP POST /api/v1/eventos'
           ],
           why: 'Combina asincronismo resiliente por broker con un canal HTTP de respaldo si se opera sin RabbitMQ.'
         }
@@ -1035,7 +1036,7 @@
         { id: 'reprogramar', label: 'Reprogramar (PATCH)', desc: 'PATCH /reservas/:id: lock Redis, estado editable, revalidación M2/M4/M7, actualizarCondicional e historial.' },
         { id: 'cancelar', label: 'Cancelar + Cargo M7', desc: 'POST /reservas/:id/cancelar: lock Redis, ventana gratuita vs cargo tardío M7 (409/422 no bloqueantes), E2E Playwright.' },
         { id: 'activar', label: 'Activar M5 + Webhook', desc: 'POST /reservas/:id/activar (OPERADOR) con Idempotency-Key a M5 + callback POST /reservas/:id/despacho + historial.' },
-        { id: 'scheduler', label: 'Scheduler + RabbitMQ + M8', desc: 'ReservationScheduler (RF-9.8/9.9/9.11), locks multirréplica en Redis y eventos en topic exchange reservas.events.' }
+        { id: 'scheduler', label: 'Scheduler + RabbitMQ + M8', desc: 'ReservationScheduler (RF-9.8/9.9/9.11), locks multirréplica en Redis y eventos en topic exchange movilidad.eventos.' }
       ];
 
       const TURNS = [
@@ -1164,14 +1165,14 @@
         {
           id: 10,
           label: '10. Agustín (Scheduler/RMQ)',
-          desc: 'Turno 10 — Agustín: ReservationScheduler (vencimientos RF-9.11, recordatorios únicos RF-9.8, auto-activación RF-9.9), RabbitMQ reservas.events y M8.',
+          desc: 'Turno 10 — Agustín: ReservationScheduler (vencimientos RF-9.11, recordatorios únicos RF-9.8, auto-activación RF-9.9), RabbitMQ movilidad.eventos (appId M9) y M8.',
           edges: [
             ['scheduler', 'repositories', 'sql', '1. Pendientes / Vencidas'],
             ['repositories', 'postgres', 'sql', '2. WHERE recordatorio NULL'],
             ['scheduler', 'redis', 'redis', '3. Lock multirréplica'],
             ['scheduler', 'actService', 'http', '4. Auto-activar a 20m'],
             ['scheduler', 'm8', 'amqp', '5. Notificar evento'],
-            ['m8', 'rabbitmq', 'amqp', '6. Topic reservas.events']
+            ['m8', 'rabbitmq', 'amqp', '6. Topic movilidad.eventos']
           ]
         }
       ];

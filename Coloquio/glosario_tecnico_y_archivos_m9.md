@@ -14,7 +14,7 @@
 - **En criollo:** Es un servidor web que en vez de devolver páginas lindas todo el tiempo, recibe pedidos (`GET`, `POST`, `PATCH`) con datos en JSON y devuelve respuestas JSON o códigos de estado HTTP para que otro programa (el navegador o un microservicio) trabaje con esos datos.
 - **Para qué lo usamos en M9:** Para exponer todas las operaciones de reservas (`/reservas`, `/reservas/:id`, `/cancelar`, `/activar`, `/despacho`, `/historial`) además de `/health`, `/config` y `/docs`.
 - **Dónde verlo en el código:** `src/app.ts`, `src/routes/reservationRoutes.ts`, `src/routes/healthRoutes.ts`.
-- **Frase corta para el profe:** *"M9 expone una API REST sobre Express siguiendo el contrato OpenAPI 3.1.0 compartido con el Grupo 9."*
+- **Frase corta para el profe:** *"M9 expone una API REST sobre Express siguiendo el contrato OpenAPI `0.2.0` compartido bit a bit con el Grupo 9."*
 
 #### 2. Endpoint
 - **En criollo:** Es una URL + método HTTP específico (una puerta de entrada puntual de la API). Por ejemplo: `POST /reservas` es un endpoint, `GET /reservas/:id` es otro.
@@ -49,7 +49,7 @@
 
 #### 5. JSON (JavaScript Object Notation)
 - **En criollo:** Formato liviano de texto con pares `"clave": "valor"` para mandar y recibir datos estructurados.
-- **Para qué lo usamos en M9:** Todo request/response de la API, eventos en RabbitMQ (`reservas.events`), valores serializados en Redis y logs estructurados (`logger.ts`).
+- **Para qué lo usamos en M9:** Todo request/response de la API, eventos en RabbitMQ (`movilidad.eventos`), valores serializados en Redis y logs estructurados (`logger.ts`).
 - **Dónde verlo en el código:** `src/app.ts` (`express.json({ limit: '100kb' })`), `src/config/logger.ts`.
 - **Frase corta para el profe:** *"Express parsea JSON con límite de 100 KB y `errorHandler` captura cualquier `SyntaxError` devolviendo `400`."*
 
@@ -59,7 +59,7 @@
 - **Dónde verlo en el código:** `src/app.ts`, `src/config/env.ts`, `.env.example`.
 - **Frase corta para el profe:** *"CORS está parametrizado por `CORS_ORIGIN` desde variables de entorno para adaptarlo de desarrollo local a producción."*
 
-#### 7. OpenAPI 3.1.0 y Swagger UI
+#### 7. OpenAPI 3.0.3 (Contrato `0.2.0`) y Swagger UI
 - **En criollo:** `openapi.yaml` es el "plano oficial" escrito en YAML que describe todas las rutas, tipos de datos y respuestas de nuestra API. Swagger UI es la web interactiva generada automáticamente a partir de ese archivo.
 - **Para qué lo usamos en M9:** Contrato unificado e intercambiable con el Grupo 9 y página interactiva en `GET /docs` para probar endpoints.
 - **Dónde verlo en el código:** `openapi.yaml`, `src/routes/docRoutes.ts`.
@@ -228,9 +228,9 @@
 ### Bloque F — Mensajería Asíncrona y Procesos de Fondo
 
 #### 33. RabbitMQ (`amqplib`), Exchange `topic` y Routing Keys
-- **En criollo:** RabbitMQ es un "correo interno" de mensajes entre microservicios. M9 no llama síncronamente y se queda esperando que M8 envíe un mail/push; M9 tira el evento al **exchange** tipo **`topic`** llamado **`reservas.events`** con una etiqueta (**routing key** como `reserva.creada`, `reserva.confirmada`, `reserva.modificada`, `reserva.recordatorio`, `reserva.cancelada`, `reserva.activada`, `reserva.vencida`), con un `evento_id` UUID y persistencia en disco, y sigue trabajando tranquilo.
+- **En criollo:** RabbitMQ es un "correo interno" de mensajes entre microservicios. M9 no llama síncronamente y se queda esperando que M8 envíe un mail/push; M9 tira el evento al **exchange** tipo **`topic`** llamado **`movilidad.eventos`** (con `appId: 'M9'`, configurable por `RABBITMQ_EXCHANGE`) y una etiqueta (**routing key** como `reserva.creada`, `reserva.confirmada`, `reserva.modificada`, `reserva.recordatorio`, `reserva.cancelada`, `reserva.activada`, `reserva.vencida`), con un `evento_id` UUID y persistencia en disco, y sigue trabajando tranquilo.
 - **Dónde verlo en el código:** `src/config/rabbitmq.ts` (`RabbitMQManager.publishEvent` L87, `ensureConnected` L16), `src/clients/m8Client.ts` (L91).
-- **Frase corta para el profe:** *"Publicamos eventos persistentes con `evento_id` UUID al topic exchange `reservas.events`, desacoplando a M9 de caídas o lentitud en M8."*
+- **Frase corta para el profe:** *"Publicamos eventos persistentes con `evento_id` UUID y `appId: 'M9'` al topic exchange `movilidad.eventos`, desacoplando a M9 de caídas o lentitud en M8."*
 
 #### 34. Scheduler (`ReservationScheduler`)
 - **En criollo:** Un reloj interno que corre cada `SCHEDULER_INTERVAL_MS` (30s por defecto fuera de entorno `test`) y revisa tres cosas automáticamente:
@@ -288,7 +288,7 @@
 
 #### 42. Unitarios vs Integración (Jest + Supertest) vs E2E (Playwright) vs Carga (k6)
 - **Unitarios (`tests/unit/*`):** Prueban una pieza aislada con mocks rápidos (ej. `anticipationValidator.test.ts`, `httpClient.test.ts`, `m7Client.test.ts`).
-- **Integración (`tests/integration/*`):** Levantan Express completo con Supertest y prueban flujos enteros con concurrencia, locks y seguridad (total Jest: **16 suites / 119 tests**).
+- **Integración (`tests/integration/*`):** Levantan Express completo con Supertest y prueban flujos enteros con concurrencia, locks y seguridad (total Jest: **16 suites / 128 tests**).
 - **E2E (`tests/e2e/reservas.spec.ts`):** Abren un navegador Chromium real con Playwright contra `e2e-server.ts` y hacen clic en botones reales (**5/5 specs** pasando).
 - **Carga (`k6/reservas-load.js`):** Simulan cientos de usuarios concurrentes pegándole a la API para medir latencia y errores bajo presión.
 
@@ -306,7 +306,7 @@ Si un profe te dice *"¿qué es ese archivo?"* o *"¿dónde busco X?"*, usá est
 | `tsconfig.json` | Configuración del compilador TypeScript (`src/` → `dist/`). |
 | `jest.config.js` / `tests/tsconfig.json` | Configuración del runner de tests Jest + ts-jest. |
 | `playwright.config.ts` | Configuración de Playwright para correr `tests/e2e/` en Chromium. |
-| `openapi.yaml` | Contrato REST OpenAPI 3.1.0 unificado entre Grupo 8 y Grupo 9. |
+| `openapi.yaml` | Contrato REST OpenAPI 3.0.3 (`v0.2.0`) idéntico bit a bit entre Grupo 8 y Grupo 9. |
 | `Dockerfile` | Receta para construir la imagen Docker de producción de M9 (`node dist/index.js`). |
 | `docker-compose.yml` | Stack local completo de M9: `db` (`m9-postgres`:5432), `redis` (`m9-redis`:6379), `rabbitmq` (`m9-rabbitmq`:5672/15672) y `m9-reservas` (`m9-backend`:8089). |
 | `docker-compose.integrado.yml` | Stack de integración consorcio: `otel-lgtm` (Grafana :3005), Postgres, Redis, RabbitMQ, `jwks-mock` (:8080), **M2 real + MongoDB** (:8082), **M7 real + MySQL** (:8087), proxy/mocks M4/M5/M8 y M9. |
@@ -330,7 +330,7 @@ Si un profe te dice *"¿qué es ese archivo?"* o *"¿dónde busco X?"*, usá est
 | `src/config/env.ts` | Lee y tipa todas las env vars (`config.database.ssl`, `config.keycloak.publicUrl`, `frontClientId`, ventanas de anticipación, URLs M2..M8). |
 | `src/config/database.ts` | Configura `pg.Pool` (con `DB_SSL` / `sslmode=require` y timeout 5000ms), ejecuta consultas (`db`), inicializa esquema y traduce errores PG (`22P02`, `23505`) en `mapDatabaseError`. |
 | `src/config/redis.ts` | `RedisManager`: conexión `ioredis`, `get`, `set` con TTL, `del`, `acquireLock` (`SET NX EX`) y `releaseLock` (script Lua atómico). |
-| `src/config/rabbitmq.ts` | `RabbitMQManager`: conexión AMQP, `ensureConnected()` (con cooldown 3000ms llamado por `/health`) y `publishEvent` hacia el topic exchange `reservas.events`. |
+| `src/config/rabbitmq.ts` | `RabbitMQManager`: conexión AMQP, `ensureConnected()` (cooldown 3000ms desde `/health`) y `publishEvent` (`appId: 'M9'`) al topic exchange `movilidad.eventos`. |
 | `src/config/logger.ts` | Logger estructurado JSON con niveles (`info`, `warn`, `error`) silencioso en `test` salvo errores. |
 
 #### `src/middlewares/` — Aduanas de Petición
@@ -348,15 +348,15 @@ Si un profe te dice *"¿qué es ese archivo?"* o *"¿dónde busco X?"*, usá est
 | `src/controllers/healthController.ts` | `healthCheck` (PG + Redis + reconexión RabbitMQ) y `publicConfig` (datos públicos OIDC para frontend). |
 | `src/routes/docRoutes.ts` | Sirve Swagger UI en `GET /docs` y contrato crudo en `GET /openapi.yaml`. |
 | `src/routes/reservationRoutes.ts` | Monta las 8 rutas de `/reservas` con `authenticateToken` y `requireRoles`. |
-| `src/controllers/reservationController.ts` | Schemas Zod (`DireccionSchema`, `CrearReservaSchema`, `ModificarReservaSchema`, `CancelarReservaSchema`), `assertValidUuid`, `Location` en `201` y headers `DS-04` de paginación. |
+| `src/controllers/reservationController.ts` | Schemas Zod (`DireccionSchema`, `UbicacionEntradaSchema`, `CrearReservaSchema`, `ModificarReservaSchema`, `CancelarReservaSchema`), `assertValidUuid`, `Location` en `201` y headers `DS-04`. |
 | `src/controllers/activationController.ts` | Controladores de `POST /reservas/:id/activar` y webhook `POST /reservas/:id/despacho`. |
 
 #### `src/services/` — Reglas de Negocio
 | Archivo | Qué hace |
 | :--- | :--- |
 | `src/services/anticipationValidator.ts` | Valida fecha ISO 8601, timezone IANA y ventana 30 min – 30 días. |
-| `src/services/reservationService.ts` | CRUD + ciclo completo (`crearReserva`, `listarPorCliente`, `obtenerPorId`, `modificarReserva`, `cancelarReserva`, `consultarHistorial`), anti-IDOR, idempotencia, locks Redis e invalidación caché. |
-| `src/services/activationService.ts` | `activarReserva` (lock Redis + M5 `Idempotency-Key`) y `procesarWebhookDespacho` (máquina de estados idempotente `CONFIRMADA -> ACTIVADA/VENCIDA`). |
+| `src/services/reservationService.ts` | CRUD + ciclo completo (`crearReserva`, `listarPorCliente`, `obtenerPorId`, `modificarReserva`, `cancelarReserva`, `consultarHistorial`), `resolverUbicacion`, anti-IDOR, idempotencia y locks Redis. |
+| `src/services/activationService.ts` | `activarReserva` (lock Redis + M5 `Idempotency-Key`) y `procesarWebhookDespacho` (valida `solicitud_id` `409 CONFLICTO` + máquina de estados idempotente `CONFIRMADA -> ACTIVADA/VENCIDA`). |
 | `src/services/schedulerService.ts` | `ReservationScheduler`: `procesarVencimientos` (`RF-9.11`), `procesarRecordatorios` (`RF-9.8`), auto-activación (`RF-9.9`) en `ejecutarCiclo`. |
 
 #### `src/repositories/` — Acceso a PostgreSQL
@@ -371,11 +371,11 @@ Si un profe te dice *"¿qué es ese archivo?"* o *"¿dónde busco X?"*, usá est
 | :--- | :--- |
 | `src/clients/httpClient.ts` | Motor HTTP común con Circuit Breaker `opossum`, timeout `AbortController` y backoff exponencial. |
 | `src/clients/serviceToken.ts` | Obtiene y cachea JWT M2M de Keycloak vía `client_credentials`. |
-| `src/clients/m2Client.ts` | Consulta estado de cuenta en M2 (`ACTIVO`/`BLOQUEADO`). |
-| `src/clients/m4Client.ts` | Valida cobertura y estima distancia/ETA en M4. |
-| `src/clients/m5Client.ts` | Envía activación con `Idempotency-Key` hacia M5 Despacho. |
+| `src/clients/m2Client.ts` | Consulta estado de cuenta en M2 (`ACTIVO`/`BLOQUEADO`; `404`/`400` → `422 CLIENTE_INEXISTENTE`). |
+| `src/clients/m4Client.ts` | Geocodifica texto (`POST /api/v1/geocodificaciones`), valida cobertura y estima distancia/ETA (`[400,422,429]` → `SOLICITUD_RECHAZADA_POR_M4`). |
+| `src/clients/m5Client.ts` | Envía activación con `Idempotency-Key` hacia M5 Despacho (`409`/`422`/`400` negocio vs `401`/`403`/`404` → `503`). |
 | `src/clients/m7Client.ts` | Cotiza tarifa con caché Redis (TTL 10 min) y procesa cancelación tardía tolerando `409`/`422`. |
-| `src/clients/m8Client.ts` | Publica eventos en RabbitMQ (`reservas.events`) y mantiene fallback HTTP a M8. |
+| `src/clients/m8Client.ts` | Publica eventos en RabbitMQ (`movilidad.eventos`, `appId: 'M9'`) y mantiene fallback HTTP a M8. |
 
 #### `src/types/` y `src/telemetry/`
 | Archivo | Qué hace |
