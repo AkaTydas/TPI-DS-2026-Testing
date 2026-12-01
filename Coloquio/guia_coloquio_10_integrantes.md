@@ -19,6 +19,7 @@ Según el documento oficial `Trabajo Práctico Final (Presentación y coloquio).
 Si recién agarrás el proyecto o querés repasar algún concepto antes de estudiar tu turno, tenés todo conectado desde acá:
 
 - [mapa_arquitectura_final.html](./mapa_arquitectura_final.html) — **Mapa visual interactivo** (filtrable por tu Turno 1..10 o por flujo end-to-end).
+- [guia_clics_frontend.md](./guia_clics_frontend.md) — **Guía exacta de clics en la interfaz** (`Vista Cliente` + `Consola QA`) para cada uno de los 10 turnos.
 - [glosario_tecnico_y_archivos_m9.md](./glosario_tecnico_y_archivos_m9.md) — **Glosario de conceptos en criollo** + anatomía archivo por archivo de `2026-08-TPI`.
 - [chuleta_comandos_coloquio.md](./chuleta_comandos_coloquio.md) — **Comandos Docker, NPM, Plan B en `curl`** e inspección de PostgreSQL, Redis y RabbitMQ.
 - [explicacion_avance_tp3.md](../Explicaciones/TPI-Principal/explicacion_avance_tp3.md) — **Resumen de lo nuevo en TP3** (`DB_SSL`, HSTS, `/config`, PKCE `S256`, M7 `409`/`422`, Playwright E2E).
@@ -375,7 +376,7 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
 - **Persistencia:** `ReservationRepository.actualizarCondicional` (`src/repositories/reservationRepository.ts` L226) pasa `estado = 'CANCELADA'` y guarda `motivo_cancelacion` en PostgreSQL; `HistoryRepository.registrar` deja asentado el evento y el resultado del cargo en `historial_reservas`.
 - **Servicios e infraestructura:**
   - Lock distribuido Redis (`acquireLock` + `releaseLock` con script Lua en `src/config/redis.ts` L118–L141) para que dos cancelaciones simultáneas no cobren dos veces.
-  - **Frontend (`RNF-15`)** en `public/index.html` y `public/app.js`: **Vista Cliente** (con banner de feedback `#statusBanner`, chips rápidos, selector vehículo, reprogramación y modal `#modalCancel` con aviso de cargo tardío) + **Consola QA** (inspección HTTP, `⚡ 2x Cancelar` en paralelo para probar idempotencia/locks).
+  - **Frontend (`RNF-15`)** en `public/index.html` y `public/app.js`: **Vista Cliente** (con banner de feedback `#statusBanner`, chips rápidos, selector vehículo, reprogramación y modal `#modalCancel` con aviso de cargo tardío) + **Consola QA** (inspección HTTP, `2x Cancelar en paralelo` para probar idempotencia/locks).
   - **Testing (`RNF-07`):** **16 suites / 128 tests** en Jest + **5 tests E2E reales en Chromium** (`tests/e2e/e2e-server.ts` + `tests/e2e/reservas.spec.ts`, casos `E2E-1` a `E2E-5`).
 - **Integración:** `M7Client.procesarCancelacion` (`src/clients/m7Client.ts` L144) llama a `POST /api/v1/cargos-cancelacion` en **M7 (Tarifas)**. Para lograr intercambiabilidad real en TP3, si M7 devuelve HTTP `409` (`CARGO_APLICADO`, L196) o HTTP `422` (`SIN_CARGO`, L205), no bloquea la cancelación de la reserva (`cargo_aplicado: 0`). Luego publica `reserva.cancelada` hacia **M8 / RabbitMQ**.
 
@@ -386,12 +387,12 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
 4. `tests/e2e/reservas.spec.ts` (`E2E-1` a `E2E-5`)
 
 #### 4. Qué mostrar en vivo (UI / Consola QA)
-- En **Consola QA**, crear una reserva rápida (o tomar una de prueba secundaria para no cancelar la reserva principal de la demo) y tocar **`⚡ 2x Cancelar`** (`#btnCancelParallel`): mostrar que una gana/cancela y la otra no duplica cargo ni corrompe estado.
+- En **Consola QA**, crear una reserva rápida (o tomar una de prueba secundaria para no cancelar la reserva principal de la demo) y tocar **`2x Cancelar en paralelo`** (`#btnCancelParallel`): mostrar que una gana/cancela y la otra no duplica cargo ni corrompe estado.
 - Mostrar brevemente los 2 modos del Frontend (`Vista Cliente` vs `Consola QA`) y mencionar la corrida verificada de `npm run test:e2e` (`5 passed`).
 
 #### 5. Guion de exposición + Frase de pase
 > *"Me encargué de la cancelación con cargo tardío (`RF-9.7`), la interfaz web (`RNF-15`) y el testing QA (`RNF-07`). Cuando alguien llama a `POST /reservas/:id/cancelar`, `CancelarReservaSchema` exige un motivo válido y `ReservationService.cancelarReserva` toma un lock en Redis para garantizar que dos cancelaciones paralelas no disparen doble cobro. Evaluamos si falta menos que la ventana gratuita configurada; si es cancelación tardía, `M7Client.procesarCancelacion` informa a M7 (`POST /api/v1/cargos-cancelacion`), contemplando incluso respuestas `409` o `422` de M7 de forma no bloqueante para que el pasajero nunca quede trabado. Luego hacemos `actualizarCondicional` en PostgreSQL y emitimos `reserva.cancelada`.*
-> *Todo esto el usuario lo opera desde `Vista Cliente` (o desde `Consola QA` para probar concurrencia con `⚡ 2x Cancelar`), respaldado por 128 tests en Jest y 5 flujos E2E reales en Playwright."*
+> *Todo esto el usuario lo opera desde `Vista Cliente` (o desde `Consola QA` para probar concurrencia con `2x Cancelar en paralelo`), respaldado por 128 tests en Jest y 5 flujos E2E reales en Playwright."*
 - **En Modo Turbo (1:45):** Mostrar solo `reservationService.ts` (L588–L663) + `m7Client.ts` (L196–L205) y el modal `#modalCancel` en pantalla.
 - **Frase de pase a Gus (dicha por Gus):** *"Ahora retomamos nuestra reserva principal que seguía `CONFIRMADA` (y que a Gianna como conductor todavía le dio `403`): vamos a ver cómo la activamos hacia M5 de manera segura y cómo dejamos el sistema preparado para Cloud."*
 
@@ -407,7 +408,8 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
 - [Tarea 10 TP2.md](../Explicaciones/TPI-Principal/Tarea%2010%20TP2.md) — Reglas originales de cancelación financiera tardía (`RF-9.7`) e integración con M7 y auditoría (`RF-9.12`).
 - [explicacion_avance_tp3.md](../Explicaciones/TPI-Principal/explicacion_avance_tp3.md) — Tolerancia no bloqueante `409`/`422` en `M7Client.procesarCancelacion` y detalles de la suite E2E Playwright (`E2E-1`..`E2E-5`).
 - [documentacion_frontend_y_guia_diseno.md](../Explicaciones/TPI-Principal/documentacion_frontend_y_guia_diseno.md) — Guía completa del frontend (`public/`), selectores DOM protegidos para tu rediseño sin romper Playwright.
-- [explicacion_integracion_real_y_frontend.md](../Explicaciones/TPI-Principal/explicacion_integracion_real_y_frontend.md) — Diseño de `Vista Cliente` y `Consola QA` (`⚡ 2x Cancelar`).
+- [explicacion_integracion_real_y_frontend.md](../Explicaciones/TPI-Principal/explicacion_integracion_real_y_frontend.md) — Diseño de `Vista Cliente` y `Consola QA` (`2x Cancelar en paralelo`).
+- [guia_clics_frontend.md](./guia_clics_frontend.md) — Paso a paso exacto de qué botones tocar en la UI final durante el coloquio.
 - [glosario_tecnico_y_archivos_m9.md](./glosario_tecnico_y_archivos_m9.md) — **Bloque E** (Locks Redis + script Lua), **Bloque G** (M7 `409`/`422`) y **Bloque H** (Jest vs Playwright).
 
 ---
@@ -567,7 +569,7 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
 
 ## 4. Chuleta de Emergencia para Hilos Conductores (Pablo y Gus)
 
-Si el tribunal dispara una pregunta cruzada o le pregunta a alguien sobre otro archivo, usen esta tabla para **abrir el archivo exacto en 3 segundos** (y para ampliar cualquier concepto o comando en vivo, abran [glosario_tecnico_y_archivos_m9.md](./glosario_tecnico_y_archivos_m9.md), [mapa_arquitectura_final.html](./mapa_arquitectura_final.html) o [chuleta_comandos_coloquio.md](./chuleta_comandos_coloquio.md)):
+Si el tribunal dispara una pregunta cruzada o le pregunta a alguien sobre otro archivo, usen esta tabla para **abrir el archivo exacto en 3 segundos** (y para ampliar cualquier concepto, clic de UI o comando en vivo, abran [glosario_tecnico_y_archivos_m9.md](./glosario_tecnico_y_archivos_m9.md), [mapa_arquitectura_final.html](./mapa_arquitectura_final.html), [guia_clics_frontend.md](./guia_clics_frontend.md) o [chuleta_comandos_coloquio.md](./chuleta_comandos_coloquio.md)):
 
 | Si el profe pregunta... | Archivo a abrir | Símbolo / Línea exacta | Respuesta directa en 1 oración |
 | :--- | :--- | :--- | :--- |

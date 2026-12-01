@@ -2,7 +2,7 @@
 
 > **Contexto importante del día D:**
 > - **Exponemos 3.º** (dos profes a la vez), así que arrancamos casi ni bien empieza la clase. Todo tiene que estar levantado **15 minutos antes** mientras pasan los Grupos 1 y 2.
-> - **Nota sobre el Frontend:** Esta chuleta cubre **terminal, Docker, `curl`, Postgres, Redis, RabbitMQ y tests**. La **guía de clics paso a paso del Frontend** se va a armar aparte ni bien **Teo** cierre el rediseño de `Vista Cliente` (`public/`). Mientras tanto, si la UI se traba o te piden probar algo rápido en crudo, tenés la **Sección 4 en `curl`** lista para copiar y pegar.
+> - **Nota sobre el Frontend:** Esta chuleta cubre **terminal, Docker, `curl`, Postgres, Redis, RabbitMQ y tests**. Para operar paso a paso la interfaz web final (`Vista Cliente` + `Consola QA`), abrí directamente [guia_clics_frontend.md](./guia_clics_frontend.md). Si preferís consola o te piden probar en crudo, tenés la **Sección 4 en `curl`** lista para copiar y pegar.
 
 ---
 
@@ -103,6 +103,14 @@ docker compose -f docker-compose.otel.yml down
 docker compose -f docker-compose.k6.yml up -d
 docker compose -f docker-compose.k6.yml --profile run run --rm k6
 ```
+
+### Opción E — Probar Frontend y API SIN Docker (todo en memoria)
+Ideal para validar cambios de UI o ensayar la demo en cualquier compu sin levantar contenedores:
+```bash
+npx ts-node tests/e2e/e2e-server.ts
+```
+- Abre Frontend + API en **`http://127.0.0.1:18089/`**
+- Levanta `jwks-mock` en **`http://127.0.0.1:18080`** (poné esa URL en `JWKS Mock URL` dentro de `Conectar sesión`)
 
 ---
 
