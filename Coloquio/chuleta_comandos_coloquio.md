@@ -104,14 +104,6 @@ docker compose -f docker-compose.k6.yml up -d
 docker compose -f docker-compose.k6.yml --profile run run --rm k6
 ```
 
-### Opción E — Probar Frontend y API SIN Docker (todo en memoria)
-Ideal para validar cambios de UI o ensayar la demo en cualquier compu sin levantar contenedores:
-```bash
-npx ts-node tests/e2e/e2e-server.ts
-```
-- Abre Frontend + API en **`http://127.0.0.1:18089/`**
-- Levanta `jwks-mock` en **`http://127.0.0.1:18080`** (poné esa URL en `JWKS Mock URL` dentro de `Conectar sesión`)
-
 ---
 
 ## 3. Comandos NPM, Build y Testing (`package.json`)

@@ -1,107 +1,84 @@
-# 📚 Recursos, Extras y Documentación — TPI Grupo 8
+# 📚 Recursos, Coloquio Final y Documentación — TPI Grupo 8
 
-Espacio de trabajo centralizado y colaborativo del **Grupo 8** para la materia **Desarrollo de Software (UTN FRRe 2026)**.  
-Aquí se gestiona la asignación de tareas, el análisis y soporte técnico del desarrollo del **Módulo 9 (M9 - Reservas de Viajes)** y la investigación práctica con PoC ejecutable sobre **Consistencia (Patrón Saga Orquestado)** y **Persistencia (Database per Service)**.
+Repositorio central de estudio, documentación técnica, pruebas y soporte del **Grupo 8** para la materia **Desarrollo de Software (UTN FRRe 2026)** sobre el **Módulo 9 (M9 — Reservas de Viajes)**.
 
 ---
 
-## 👥 Integrantes y Roles de Exposición — Grupo 8 (UTN FRRe 2026)
+# 🎯 CARPETA `Coloquio/` — EMPEZÁ POR ACÁ (GUÍA PARA EL COLOQUIO FINAL)
 
-| # | Integrante | Legajo | Rol en la Investigación y Exposición Oral |
-| :-: | :--- | :-: | :--- |
-| **1** | **Fernández D'Elia, Sol** | `29286` | Introducción, Evolución Arquitectónica (Monolito a Microservicios) y planteo del problema de consistencia. |
-| **2** | **Rosin, Gianna Florencia** | `28951` | Tema 12: Database per Service vs. Antipatrón Monolito Distribuido (Shared Database). |
-| **3** | **Salas, Milagros Nadir** | `28816` | Aplicación de Database per Service en M9, Regla de Negocio RF-9.6 (Antelación $\ge 2$ hs) y Prototipo en Capas. |
-| **4** | **Alcaraz, Fabricio Nahuel** | `29192` | Ecosistema de M9 (M5 Despacho, M7 Pagos, M8 Notificaciones) y Estrategias de Consulta Inter-Servicio sin JOINs. |
-| **5** | **Maciel Sanchez, Gabriel Angel** | `28872` | Tema 11: Adiós al Commit Global (ACID $\to$ CAP/PACELC $\to$ 2PC vs Saga) y Fundamentos del Patrón Saga. |
-| **6** | **Benítez, Agustín Nicolas** | `28372` | El Problema de la Falta de Aislamiento (ACID sin 'I') y Variantes de Coordinación (Coreografía vs. Orquestación en M9). |
-| **7** | **Lopez, Mateo Jeremias** | `29868` | Circuito de Activación en Código Real: Flujo Exitoso (Happy Path $T_1 \to T_2 \to T_3 \to T_r$). |
-| **8** | **Sanabria Cayre, Ernesto Pablo** | `28909` | Manejo de Fallas en Pivotante, Rollback Lógico ($C_2 \to C_1$), Compensación Defensiva y Operador de Terminal. |
-| **9** | **Machuca, Avril Micaela** | `29061` | Resiliencia Operativa y Hardening: Candado Atómico Anti-TOCTOU, OCC y Webhooks Idempotentes. |
-| **10** | **López, Gustavo Javier** | `28818` | Matriz de Decisión / Trade-offs (Cuándo SÍ / Cuándo NO), Suite de Testing Automatizado y Cierre. |
+> [!IMPORTANT]
+> **¿Para qué existe `Coloquio/` y cómo nos evaluan?**  
+> Como evalúan dos profesores en paralelo, el **Grupo 8 expone 3.º**. La consigna exige que **todos los integrantes** demuestren y expliquen técnicamente, **como mínimo, 1 funcionalidad completa** recorriendo las 5 capas del sistema:  
+> **API → Negocio → Persistencia → Servicios e Infraestructura → Integración**.  
+>  
+> **Nadie tiene que estudiarse los 40 archivos del repositorio.** Todo lo que necesitás para preparar tu parte en 1 o 2 días — guion, líneas exactas en VS Code, mapa interactivo, clics de la interfaz, glosario y comandos — está organizado en **5 documentos** dentro de [`./Coloquio/`](./Coloquio/).  
+> **Pablo** (Bloque 1) y **Gus** (Bloque 2) hacen de **hilos conductores** para presentar, dar los pases y ayudar si el tribunal cruza preguntas.
+
+### Cómo usar `Coloquio/` en 4 pasos
+
+1. **Actualizá los dos repositorios en tu compu:** `git pull` en `TPI-DS-2026-Testing` (este repo) y en `2026-08-TPI` (el código real de M9).
+2. **Buscá tu ficha** en [`guia_coloquio_10_integrantes.md`](./Coloquio/guia_coloquio_10_integrantes.md) para ver qué 3–4 archivos abrir en VS Code, qué decir y qué 3 preguntas te pueden hacer.
+3. **Abrí [`mapa_arquitectura_final.html`](./Coloquio/mapa_arquitectura_final.html) en tu navegador local** *(doble clic desde tu compu, funciona 100% offline — en GitHub web se ve solo el código HTML)* y tocá **tu botón de Turno** arriba para ver iluminadas exactamente tus cajas y flechas.
+4. **Reforzá con [`guia_clics_frontend.md`](./Coloquio/guia_clics_frontend.md) y [`glosario_tecnico_y_archivos_m9.md`](./Coloquio/glosario_tecnico_y_archivos_m9.md)** para saber qué botones tocar en la demo y cómo explicar cualquier sigla sin trabarte.
+
+---
+
+## 📦 ¿Qué es cada uno de los 5 documentos de `Coloquio/`?
+
+| # | Documento | Qué contiene y para qué usarlo |
+| :-: | :--- | :--- |
+| **1** | **[`guia_coloquio_10_integrantes.md`](./Coloquio/guia_coloquio_10_integrantes.md)** | **La biblia de tu exposición.** Trae las **10 fichas individuales** ya armadas con las 5 capas del PDF (**API → Negocio → Persistencia → Servicios/Infra → Integración**), archivos y líneas exactas de `2026-08-TPI`, guion hablado (**Modo Normal** y **Modo Turbo**), 3 preguntas típicas de tribunal con respuesta, links directos a las explicaciones técnicas en `Explicaciones/TPI-Principal/` y una **chuleta de emergencia** para Pablo y Gus. |
+| **2** | **[`mapa_arquitectura_final.html`](./Coloquio/mapa_arquitectura_final.html)** | **Mapa visual interactivo de toda la arquitectura M9** (100% offline, con modo claro/oscuro para proyector y buscador). Arriba podés filtrar por **Flujo E2E** o por **tu Turno (1 al 10)**: al tocar tu turno se resaltan solo tus módulos y se dibujan flechas numeradas paso a paso (`PostgreSQL`, `Redis`, `RabbitMQ`, `Keycloak`, `M2..M8`). Haciendo clic en cualquier caja te dice qué hace *en criollo* y por qué existe. |
+| **3** | **[`guia_clics_frontend.md`](./Coloquio/guia_clics_frontend.md)** | **Paso a paso de qué tocar en la interfaz web final** (`Vista Cliente` estilo Uber + `Consola QA`). Explica cómo iniciar sesión y cambiar de rol (`CLIENTE`, `OPERADOR`, `CONDUCTOR`, `SERVICIO`), cómo levantar el frontend **con Docker o sin contenedores** (`e2e-server.ts`), y la secuencia exacta de clics de los **10 turnos** separando la reserva principal de la reserva de cancelación para no pisarse en vivo. |
+| **4** | **[`glosario_tecnico_y_archivos_m9.md`](./Coloquio/glosario_tecnico_y_archivos_m9.md)** | **Diccionario *en criollo* + mapa de todo `2026-08-TPI`.** Traduce **42 conceptos técnicos** (`JWT/JWKS RS256`, `PKCE S256`, `RBAC`, `Anti-IDOR`, `Redis Cache-Aside / Locks NX + Lua`, `RabbitMQ movilidad.eventos`, `Circuit Breaker opossum`, `UPDATE condicional / OCC`, `OpenAPI 0.2.0`, `Zod`, `OpenTelemetry`, `Jest / Playwright`) con *"en criollo / para qué se usa / dónde verlo / frase corta para el profe"*, más qué hace cada carpeta y archivo del proyecto. |
+| **5** | **[`chuleta_comandos_coloquio.md`](./Coloquio/chuleta_comandos_coloquio.md)** | **Manual operativo para la terminal.** Trae el checklist 15 minutos antes de exponer, los comandos de `docker-compose.yml`, `docker-compose.integrado.yml` (con M2/M7 reales y Grafana), **modo sin Docker**, comandos `npm` / `tsc` / Jest (**128 tests**) / Playwright (**5 E2E**), un **Plan B completo en `curl`** por si falla la UI, queries de inspección en `psql` / `redis-cli` / RabbitMQ y salvavidas de emergencia. |
+
+---
+
+## 👥 Integrantes y Roles del Coloquio Final — Grupo 8 (UTN FRRe 2026)
+
+Orden oficial de exposición en vivo (**Bloque 1** conducido por **Pablo**, **Bloque 2** conducido por **Gus**):
+
+| Turno | Integrante | Legajo | Conducción | Funcionalidad y Flujo Asignado en el Coloquio (M9) |
+| :-: | :--- | :-: | :-: | :--- |
+| **1** | **Sanabria Cayre, Ernesto Pablo** *(Pablo)* | `28909` | **Hilo Conductor 1** | Apertura + Creación de Reserva (`POST /reservas`), Zod (`UbicacionEntrada`), Idempotencia (`201`/`200`/`409`) y orquestación M2/M4/M7 (`RF-9.1`–`9.3`, `RF-9.6`). |
+| **2** | **Maciel Sanchez, Gabriel Angel** *(Gabi)* | `28872` | Bloque 1 | Seguridad Federada con Keycloak (M1): JWKS `RS256`, normalización de roles, RBAC mínimo privilegio, M2M `client_credentials`, `GET /config`, PKCE `S256` y HSTS (`RNF-06`, `RNF-12`). |
+| **3** | **Alcaraz, Fabricio Nahuel** *(Fabri)* | `29192` | Bloque 1 | Resiliencia HTTP (`HttpClient`, Circuit Breaker `opossum`, `AbortController`, backoff) + adaptadores M2 (`422 CLIENTE_INEXISTENTE`), M4 (`geocodificar` + ruta) y caché Redis M7 (`RNF-13`, `RNF-11`). |
+| **4** | **Rosin, Gianna Florencia** *(Gianna / Kiara)* | `28951` | Bloque 1 | Consulta por ID (`GET /reservas/:id`), patrón Cache-Aside Redis (TTL 60s + invalidación `del`) y Protección Anti-IDOR (`CLIENTE` por `sub` y `CONDUCTOR` `403 → 200` tras activación) (`RF-9.4`, `RNF-11`). |
+| **5** | **Machuca, Avril Micaela** *(Avril)* | `29061` | Bloque 1 | Listado Paginado (`GET /reservas`, headers `DS-04`), trazabilidad `X-Request-Id`, `errorHandler` uniforme, Logger JSON, métricas OpenTelemetry y `GET /health` con reconexión RabbitMQ (`RNF-03`, `RNF-14`, `RNF-19`). |
+| **6** | **Salas, Milagros Nadir** *(Mili)* | `28816` | Bloque 2 | Reprogramación (`PATCH /reservas/:id`), reglas de estado editable, revalidación de anticipación + M2/M4/M7, `actualizarCondicional`, invalidación Redis y auditoría `valorAnterior`/`valorNuevo` (`RF-9.5`, `RF-9.12`). |
+| **7** | **Lopez, Mateo Jeremias** *(Teo)* | `29868` | Bloque 2 | Cancelación (`POST /reservas/:id/cancelar`), Cargo Tardío M7 (`RF-9.7` con tolerancia `409`/`422`), Lock Redis + Lua, Frontend (`Vista Cliente` / `Consola QA`) y suite Playwright E2E (`RNF-07`, `RNF-08`, `RNF-15`). |
+| **8** | **López, Gustavo Javier** *(Gus)* | `28818` | **Hilo Conductor 2** | Activación Manual hacia M5 (`POST /reservas/:id/activar`), Lock Redis anti-doble despacho, `Idempotency-Key`, cierre `CONDUCTOR 200`, preparación Cloud (`DB_SSL`) y cierre del grupo (`RF-9.9`, `RNF-18`, `RNF-20`). |
+| **9** | **Fernández D'Elia, Sol** *(Sol)* | `29286` | Bloque 2 | Webhook idempotente desde M5 (`POST /reservas/:id/despacho`, validación `solicitud_id` `409` + transición `CONFIRMADA → ACTIVADA/VENCIDA`) e Historial Inmutable (`GET /reservas/:id/historial`) (`RF-9.10`, `RF-9.12`). |
+| **10** | **Benítez, Agustín Nicolas** *(Agustín)* | `28372` | Bloque 2 | Scheduler Automático (`ReservationScheduler`: vencimientos `RF-9.11`, recordatorios únicos `RF-9.8`, auto-activación `RF-9.9`) + RabbitMQ (`movilidad.eventos`, `appId: 'M9'`) + M8 Notificaciones (`RNF-10`). |
 
 ---
 
 ## 📂 Estructura del Repositorio
 
-El repositorio se encuentra organizado de la siguiente manera:
-
 ```text
 .
-├── Documentacion/       # Base documental de investigación sobre la que se fundamentó la PoC
-├── Explicaciones/       # Guías técnicas, resoluciones y análisis conceptuales
-│   ├── TPI-Principal/   # Tareas, análisis de arquitectura y soporte del desarrollo M9
-│   └── TPI-Investigacion/# Manual de la Saga, guion de coloquio, auditorías y hardening
-├── Implementacion/      # Código fuente y PoC ejecutable en Node.js / TypeScript
-└── Tareas/              # Consignas de cátedra, distribución de tareas y planes de acción
+├── Coloquio/            # 👈 Kit completo para preparar y operar el Coloquio Final (5 docs + mapa HTML)
+├── Explicaciones/       # Documentación técnica generada durante todo el desarrollo
+│   ├── TPI-Principal/   # Tareas TP1/TP2/TP3, auditorías, contratos OpenAPI, frontend e integración real
+│   └── TPI-Investigacion/# Manual de la Saga, auditorías de hardening y material del TP de Investigación
+├── Pruebas/             # Evidencias y recursos auxiliares de testing
+├── Documentacion/       # Base documental original de investigación
+├── Implementacion/      # PoC de investigación aprobada con 10 (Saga Orquestada + Database per Service)
+└── Tareas/              # Consignas de cátedra y distribución histórica de tareas
 ```
 
----
+### Detalle de carpetas
 
-### 1. `Documentacion/`
-Esta carpeta contiene los informes teóricos originales, propuestas de arquitectura y documentos de análisis elaborados durante la etapa de investigación preliminar (tanto en formato Markdown como en los PDFs entregados).
-
-> [!NOTE]
-> **¿Por qué se llama `Documentacion/`?**  
-> Porque representa la **base documental y bibliográfica en la que se fundamentó y diseñó la implementación práctica**. Todo el bosquejo del flujo de la saga, la definición de las bases aisladas y las reglas de consistencia nacieron de estos documentos previos.
-
----
-
-### 2. `Explicaciones/`
-Centraliza los documentos conceptuales y guías paso a paso generadas por el equipo, divididas en dos grandes ejes:
-
-* **`TPI-Principal/`**:
-  * Resoluciones detalladas de las tareas del proyecto principal de desarrollo del Módulo 9 (Tareas 1, 3, 4, 10, etc.).
-  * Informes y notas técnicas (análisis de resiliencia y circuit breakers, observaciones de arquitectura, mapeo de endpoints y alineación de commits).
-  * Diapositivas y material de apoyo para la defensa del proyecto base.
-
-* **`TPI-Investigacion/`**:
-  * **Manual Maestro de Implementación:** Documento exhaustivo del funcionamiento de la Saga Orquestada y el aislamiento de persistencia con SQLite nativo.
-  * **Guion de Exposición para 10 Integrantes:** Cronograma de 20 minutos con guion hablado, analogías y respuestas a preguntas trampa del tribunal.
-  * **Informe Consolidado:** Resumen unificado de la arquitectura y decisiones de diseño.
-  * **Auditorías de Hardening (Tareas Gianna 1 a 4):** Registro técnico de las mejoras de seguridad implementadas (candado atómico anti-TOCTOU, compensación defensiva en $C_2$, control de concurrencia optimista OCC y switches didácticos).
-
----
-
-### 3. `Implementacion/`
-Contiene la **Prueba de Concepto (PoC) real y ejecutable** en Node.js (v24) y TypeScript:
-* **Aislamiento real de persistencia:** 3 bases de datos SQLite independientes (`m9_reservas.db`, `m7_pagos.db`, `m5_despacho.db`) sin Foreign Keys cruzadas ni acoplamiento SQL.
-* **Orquestador de Saga (`ActivationSagaOrchestrator`):** Máquina de estados con transacciones locales, pivotante ($T_p$) en M5 y rollback compensatorio inverso ($C_2 \to C_1$).
-* **Blindaje Concurrente:** Candado atómico en `idempotencia` contra carreras TOCTOU, control de concurrencia optimista (`WHERE estado = 'CONFIRMADA'`) y compensación defensiva con trazabilidad `REQUIERE_RECONCILIACION_MANUAL`.
-
-#### Comandos rápidos para probar la PoC:
-```bash
-cd Implementacion
-npm install
-npm run build
-
-# 1. Demostración interactiva completa con tablas visuales
-npm run demo
-
-# 2. Tests de aserción funcional (Happy path y Fallo compensado)
-npm run test:all
-
-# 3. Suite de blindaje y concurrencia (TOCTOU, OCC y C2)
-npm run test:hardening
-
-# 4. Demostración comparativa (vulnerable vs blindado) con switches didácticos
-node scripts/test-reproducir-fallas.js
-```
-
----
-
-### 4. `Tareas/`
-Gestión organizativa y operativa del equipo:
-* Enunciados y pautas formales de cátedra en PDF.
-* Tablas de distribución de tareas por integrante para entregas y correcciones.
-* Planes de acción para el seguimiento del cronograma.
+- **`Coloquio/`**: Material principal actualizado al contrato **OpenAPI `0.2.0`** (`16/16` suites · `128` tests Jest y `5` E2E Playwright) para preparar cada uno de los 10 turnos del coloquio final.
+- **`Explicaciones/TPI-Principal/`**: Resoluciones detalladas de las tareas del Módulo 9 (`Tarea_Keycloack.md`, `informe_resiliencia_circuit_breaker-Fabricio.md`, `tarea_1.md`, `tarea_3.md`, `tarea_4_permiso_conductor.md`, `Tarea 10 TP2.md`), explicaciones de commits (`explicacion_commits_alineacion_g9.md`, `explicacion_commits_auditoria_tp2.md`, `explicacion_integracion_real_y_frontend.md`, `explicacion_avance_tp3.md`), guía de rediseño del frontend (`documentacion_frontend_y_guia_diseno.md`) y guías de pruebas manuales. Todas están enlazadas por tema desde las fichas de `Coloquio/guia_coloquio_10_integrantes.md`.
+- **`Explicaciones/TPI-Investigacion/`** e **`Implementacion/`**: Respaldo documental y Prueba de Concepto (PoC) ejecutable en TypeScript + SQLite nativo (`m9_reservas.db`, `m7_pagos.db`, `m5_despacho.db`) sobre **Patrón Saga Orquestado (`ActivationSagaOrchestrator`)** y **Database per Service**, instancia ya **aprobada :D** *(no hace falta correrla para el coloquio de M9)*.
+- **`Documentacion/` y `Tareas/`**: Enunciados PDF originales, planes de acción y distribución de tareas de entregas anteriores.
 
 ---
 
 ## 💡 Buenas Prácticas del Repositorio
 
-Para mantener el trabajo ordenado y evitar pérdidas de tiempo:
-
-1. **Sincronizar siempre al empezar:** Ejecutar `git pull origin main` antes de iniciar cualquier cambio local para evitar conflictos.
-2. **Respetar la ubicación de carpetas:** Colocar cada archivo en la carpeta que le corresponde según sea documentación teórica, explicación técnica, código o tarea organizativa.
-3. **Mensajes de commit claros:** Escribir mensajes breves que describan qué se agregó o modificó (por ejemplo: `docs: actualizar guía de coloquio`, `fix: corregir ruta en scripts`).
+1. **Sincronizar siempre al empezar:** ejecutar `git pull origin main` antes de editar o estudiar.
+2. **Respetar las carpetas:** material de defensa final en `Coloquio/`; análisis técnicos de M9 en `Explicaciones/TPI-Principal/`.
+3. **No tocar nada sin avisar si ya está en curso el coloquio:** cualquier corrección o ajuste de guion se acuerda por el grupo antes de pushear.
