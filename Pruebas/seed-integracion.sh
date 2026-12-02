@@ -100,11 +100,17 @@ else
 fi
 
 echo ""
-echo "=== 5. Verificando reglas activas en M7 (CARGAR_REGLAS_INICIALES=true con grupo-08 M2M) ==="
-TOKEN_M9_M2M=$(curl -s -X POST "$KEYCLOAK_TOKEN_URL" \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -d "grant_type=client_credentials&client_id=grupo-08&client_secret=a57e2c91-6d43-4f08-b315-82c9e7a14630" | \
-  node -e 'const d = JSON.parse(require("fs").readFileSync(0, "utf8")); if (!d.access_token) process.exit(1); process.stdout.write(d.access_token);')
+echo "=== 5. Verificando reglas activas en M7 y obteniendo tokens M2M (grupo-04 / grupo-08) ==="
+get_m2m_token() {
+  local cid="$1"
+  local secret="$2"
+  curl -s -X POST "$KEYCLOAK_TOKEN_URL" \
+    -H "Content-Type: application/x-www-form-urlencoded" \
+    -d "grant_type=client_credentials&client_id=${cid}&client_secret=${secret}" | \
+    node -e 'const d = JSON.parse(require("fs").readFileSync(0, "utf8")); if (!d.access_token) { console.error("Error M2M:", d); process.exit(1); } process.stdout.write(d.access_token);'
+}
+TOKEN_M9_M2M=$(get_m2m_token "grupo-08" "a57e2c91-6d43-4f08-b315-82c9e7a14630")
+TOKEN_M5_SERVICIO=$(get_m2m_token "grupo-04" "c91a5d72-3e84-4b16-8f20-a6d9c713e542")
 echo -n "  GET /api/v1/tarifas/reglas (scope tarifas:read): "
 curl -s -o /dev/null -w "HTTP %{http_code}\n" "http://localhost:8087/api/v1/tarifas/reglas" \
   -H "Authorization: Bearer ${TOKEN_M9_M2M}"
@@ -140,4 +146,10 @@ echo "${TOKEN_OPERADOR1}"
 echo ""
 echo "--- JWT conductor1 (CONDUCTOR) ---"
 echo "${TOKEN_CONDUCTOR1}"
+echo ""
+echo "--- JWT SERVICIO M5 (grupo-04: solicitud-be, SERVICIO -> webhook POST /despacho) ---"
+echo "${TOKEN_M5_SERVICIO}"
+echo ""
+echo "--- JWT SERVICIO M9 (grupo-08: reservas-be, SERVICIO) ---"
+echo "${TOKEN_M9_M2M}"
 echo ""
