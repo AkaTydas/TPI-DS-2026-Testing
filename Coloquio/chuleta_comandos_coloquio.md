@@ -104,6 +104,19 @@ docker compose -f docker-compose.k6.yml up -d
 docker compose -f docker-compose.k6.yml --profile run run --rm k6
 ```
 
+### Opción E — Integración Real Completa de 7 Módulos (`Pruebas/`)
+Para ensayar o demostrar **M9 contra las implementaciones reales de M1 Keycloak + M2 + M4 + M5 + M7 + M8** en local, usá la carpeta [`Pruebas/`](../Pruebas/README.md) (no corre dentro de `2026-08-TPI/`, sino en tu carpeta `Pruebas-Integracion/`):
+
+```bash
+cd /ruta/a/Pruebas-Integracion
+docker compose -f docker-compose.pruebas.yml up --build -d
+./seed-integracion.sh
+```
+- **Frontend M9 con Login Keycloak M1 real (PKCE `m9-front`):** `http://localhost:5173/` (`cliente1`, `cliente3` bloqueado, `operador1`, `conductor1`)
+- **API / Swagger M9:** `http://localhost:8089/` y `http://localhost:8089/docs`
+- **Bandeja real de correos M8 (Mailpit):** `http://localhost:8025/` · **RabbitMQ:** `http://localhost:15672/` · **Keycloak Admin:** `http://localhost:8080/admin`
+- Ver el paso a paso completo de clonado, credenciales y pruebas en **[`Pruebas/README.md`](../Pruebas/README.md)**.
+
 ---
 
 ## 3. Comandos NPM, Build y Testing (`package.json`)

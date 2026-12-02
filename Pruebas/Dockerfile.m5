@@ -13,7 +13,13 @@ COPY 2026-04-TPI/src ./src
 # Genera el cliente de Prisma (configurado en bd/prisma7.config.ts)
 RUN npm run db:generate
 
+# Adaptación local (sin tocar 2026-04-TPI) para usar Keycloak M1 real en Docker:
+# 1) tokenM2 delega en obtenerTokenServicio (OAuth2 client_credentials con grupo-04, auto-renovable)
+# 2) crearVerificadorKeycloak acepta JWT_ISSUER (http://localhost:8080/...) descargando JWKS desde KEYCLOAK_URL (http://keycloak:8080)
+RUN printf 'const { obtenerTokenServicio } = require("./tokenServicio");\nmodule.exports = { obtenerTokenM2: obtenerTokenServicio };\n' > /app/src/comun/tokenM2.js && \
+    node -e 'const fs=require("fs");let s=fs.readFileSync("/app/src/main.js","utf8");const target="const issuer = `${keycloakUrl}/realms/${encodeURIComponent(realm)}`;\n  const jwks = createRemoteJWKSet(new URL(`${issuer}/protocol/openid-connect/certs`));";if(!s.includes(target))throw new Error("Target not found in main.js");s=s.replace(target,"const baseRealmUrl = `${keycloakUrl}/realms/${encodeURIComponent(realm)}`;\n  const issuer = process.env.JWT_ISSUER || baseRealmUrl;\n  const jwks = createRemoteJWKSet(new URL(`${baseRealmUrl}/protocol/openid-connect/certs`));");fs.writeFileSync("/app/src/main.js",s);'
+
 EXPOSE 3001
 
-# Al arrancar: sincroniza tablas en MySQL, pide un JWT RS256 SERVICIO a jwks-mock para hablar con M2 y levanta M5
-CMD ["sh", "-c", "npx prisma db push --config bd/prisma7.config.ts && export M2_TOKEN=$(node -e \"fetch(process.env.KEYCLOAK_URL + '/token?sub=m5-solicitudes&roles=SERVICIO').then(r=>r.json()).then(d=>process.stdout.write(d.token))\") && exec node src/main.js"]
+# Al arrancar: sincroniza tablas en MySQL y levanta M5
+CMD ["sh", "-c", "npx prisma db push --config bd/prisma7.config.ts && exec node src/main.js"]

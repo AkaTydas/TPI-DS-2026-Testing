@@ -22,8 +22,13 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
 - [guia_clics_frontend.md](./guia_clics_frontend.md) — **Guía exacta de clics en la interfaz** (`Vista Cliente` + `Consola QA`) para cada uno de los 10 turnos.
 - [glosario_tecnico_y_archivos_m9.md](./glosario_tecnico_y_archivos_m9.md) — **Glosario de conceptos en criollo** + anatomía archivo por archivo de `2026-08-TPI`.
 - [chuleta_comandos_coloquio.md](./chuleta_comandos_coloquio.md) — **Comandos Docker, NPM, Plan B en `curl`** e inspección de PostgreSQL, Redis y RabbitMQ.
+- [Pruebas/README.md](../Pruebas/README.md) — **Entorno de Integración Real (7 módulos en local):** guía paso a paso (`docker-compose.pruebas.yml`, `Dockerfile.m5`, `seed-integracion.sh`) para levantar **M1 Keycloak + M2 + M4 + M5 + M7 + M8 + M9** y probar flujos 100% reales entre grupos.
 - [explicacion_avance_tp3.md](../Explicaciones/TPI-Principal/explicacion_avance_tp3.md) — **Resumen de lo nuevo en TP3** (`DB_SSL`, HSTS, `/config`, PKCE `S256`, M7 `409`/`422`, Playwright E2E).
 - [explicacion_commits_auditoria_tp2.md](../Explicaciones/TPI-Principal/explicacion_commits_auditoria_tp2.md) — **Detalle de auditoría y hardening de TP2** (locks, anti-IDOR, M2M, scheduler, RabbitMQ).
+
+> **Cómo practicar en tu compu (2 caminos según lo que quieras repasar):**
+> - **Modo liviano (sin bajar otros repos, recomendado para ensayar código + clics rápido):** usá `docker compose up -d --build` (o `npx ts-node tests/e2e/e2e-server.ts` sin Docker) desde `2026-08-TPI` siguiendo [chuleta_comandos_coloquio.md](./chuleta_comandos_coloquio.md) y [guia_clics_frontend.md](./guia_clics_frontend.md).
+> - **Modo integración real completo (7 módulos reales + Keycloak M1 + Mailpit):** seguí [Pruebas/README.md](../Pruebas/README.md) y entrá a `http://localhost:5173/` para loguearte con `cliente1` / `operador1` reales de M1 y ver impactos reales en M2, M4, M5, M7 y correos en M8.
 
 ### Dos ritmos de presentación
 
@@ -105,6 +110,7 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
 - [explicacion_commits_auditoria_tp2.md](../Explicaciones/TPI-Principal/explicacion_commits_auditoria_tp2.md) — Hardening de validaciones (origen ≠ destino, UUID, locks de creación).
 - [glosario_tecnico_y_archivos_m9.md](./glosario_tecnico_y_archivos_m9.md) — Conceptos de **Bloque A** (REST/Zod/Status), **Bloque D** (PostgreSQL/SQL parametrizado) y **Bloque G** (Idempotencia).
 - [chuleta_comandos_coloquio.md](./chuleta_comandos_coloquio.md) — **Bloque 2 `curl`** para demostrar `201`, `200` idempotente y `409` en terminal.
+- [Pruebas/README.md](../Pruebas/README.md) — Cómo levantar y probar `POST /reservas` contra **M2 + M4 + M7 + M8 reales** (incluye cliente bloqueado `cliente3` → `422` y geocodificación real en M4).
 
 ---
 
@@ -152,6 +158,7 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
 - [explicacion_avance_tp3.md](../Explicaciones/TPI-Principal/explicacion_avance_tp3.md) — Endpoint público `GET /config`, login web OIDC Authorization Code + PKCE (`S256`) y `trust proxy`/HSTS.
 - [tarea_1.md](../Explicaciones/TPI-Principal/tarea_1.md) — Buenas prácticas de higiene de repositorio y gestión de secretos (`RNF-06`).
 - [glosario_tecnico_y_archivos_m9.md](./glosario_tecnico_y_archivos_m9.md) — **Bloque C** completo (JWT, `RS256` vs `HS256`, JWKS, RBAC, M2M, PKCE `S256` y HSTS).
+- [Pruebas/README.md](../Pruebas/README.md) — Cómo probar login PKCE real (`m9-front` en `http://localhost:5173/`) y M2M `grupo-08` contra **Keycloak M1 real (`2026-TPI-M1`)**.
 
 ---
 
@@ -411,6 +418,7 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
 - [explicacion_integracion_real_y_frontend.md](../Explicaciones/TPI-Principal/explicacion_integracion_real_y_frontend.md) — Diseño de `Vista Cliente` y `Consola QA` (`2x Cancelar en paralelo`).
 - [guia_clics_frontend.md](./guia_clics_frontend.md) — Paso a paso exacto de qué botones tocar en la UI final durante el coloquio.
 - [glosario_tecnico_y_archivos_m9.md](./glosario_tecnico_y_archivos_m9.md) — **Bloque E** (Locks Redis + script Lua), **Bloque G** (M7 `409`/`422`) y **Bloque H** (Jest vs Playwright).
+- [Pruebas/README.md](../Pruebas/README.md) — Prueba en vivo de cancelación tardía (`+40 min`) contra **M7 real** (`POST /api/v1/cargos-cancelacion` cobrando `800 ARS`).
 
 ---
 
@@ -459,6 +467,7 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
 - [explicacion_avance_tp3.md](../Explicaciones/TPI-Principal/explicacion_avance_tp3.md) — Preparación Cloud en PostgreSQL (`DB_SSL`, `sslmode=require`, timeout 5s) y variables de entorno externas.
 - [explicacion_integracion_real_y_frontend.md](../Explicaciones/TPI-Principal/explicacion_integracion_real_y_frontend.md) — Contrato real con M5 (`POST /solicitudes/desde-reserva` con `Idempotency-Key`).
 - [glosario_tecnico_y_archivos_m9.md](./glosario_tecnico_y_archivos_m9.md) — **Bloque D** (`DB_SSL`), **Bloque E** (Lock Redis) y **Bloque G** (`Idempotency-Key`).
+- [Pruebas/README.md](../Pruebas/README.md) — Ensayo de activación idempotente contra **M5 real** (`Dockerfile.m5`, MySQL + M2M Keycloak `grupo-04`).
 
 ---
 
@@ -564,6 +573,7 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
 - [explicacion_avance_tp3.md](../Explicaciones/TPI-Principal/explicacion_avance_tp3.md) — Reconexión automática de RabbitMQ (`RabbitMQManager.ensureConnected`) con cooldown de 3000 ms desde `/health`.
 - [explicacion_integracion_real_y_frontend.md](../Explicaciones/TPI-Principal/explicacion_integracion_real_y_frontend.md) — Formato real `EventoEntrada` camelCase hacia M8 Notificaciones.
 - [glosario_tecnico_y_archivos_m9.md](./glosario_tecnico_y_archivos_m9.md) — **Bloque F** completo (RabbitMQ, `movilidad.eventos`, `appId: 'M9'`, `routingKey`, `evento_id` UUID y `ReservationScheduler`).
+- [Pruebas/README.md](../Pruebas/README.md) — Verificación en vivo de mensajes en RabbitMQ (`15672`) y correos HTML reales de **M8 en Mailpit (`http://localhost:8025/`)**.
 
 ---
 

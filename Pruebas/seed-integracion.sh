@@ -1,80 +1,143 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-CLIENTE_ACTIVO="11111111-1111-4111-8111-111111111111"
-CLIENTE_BLOQUEADO="22222222-2222-4222-8222-222222222222"
+KEYCLOAK_TOKEN_URL="http://localhost:8080/realms/ds-2026-realm/protocol/openid-connect/token"
+KEYCLOAK_CLIENT_ID="m9-front"
 
-echo "=== 1. Verificando salud de los 6 módulos + jwks-mock ==="
+CLIENTE1_ID="c1e00000-0000-4000-8000-000000000001"
+CLIENTE2_ID="c1e00000-0000-4000-8000-000000000002"
+CLIENTE3_ID="c1e00000-0000-4000-8000-000000000003"
+
+echo "=== 1. Verificando salud de los 7 módulos reales ==="
 check() {
   local name="$1"
   local url="$2"
   local code
   code=$(curl -s -o /dev/null -w "%{http_code}" "$url" || true)
-  printf "  %-22s %-48s -> HTTP %s\n" "$name" "$url" "$code"
+  printf "  %-24s %-58s -> HTTP %s\n" "$name" "$url" "$code"
 }
 
-check "JWKS Mock" "http://localhost:8080/health"
+check "M1 Keycloak (OIDC)" "http://localhost:8080/realms/ds-2026-realm/.well-known/openid-configuration"
 check "M2 Clientes (G1)" "http://localhost:8082/health"
 check "M4 Ubicación (G14)" "http://localhost:8084/health/ready"
 check "M5 Despacho (G4)" "http://localhost:8085/health/ready"
 check "M7 Tarifas (G6)" "http://localhost:8087/health"
 check "M8 Notif (G10)" "http://localhost:8088/api/v1/health"
-check "M9 Reservas (G8)" "http://localhost:8089/health"
+check "M9 Reservas (G8 :8089)" "http://localhost:8089/health"
+check "M9 Front OIDC (:5173)" "http://localhost:5173/config"
 
 echo ""
-echo "=== 2. Generando tokens JWT de prueba ==="
-TOKEN_CLIENTE_ACTIVO=$(curl -s "http://localhost:8080/token?sub=${CLIENTE_ACTIVO}&roles=CLIENTE" | node -e "console.log(JSON.parse(require('fs').readFileSync(0,'utf8')).token)")
-TOKEN_CLIENTE_BLOQUEADO=$(curl -s "http://localhost:8080/token?sub=${CLIENTE_BLOQUEADO}&roles=CLIENTE" | node -e "console.log(JSON.parse(require('fs').readFileSync(0,'utf8')).token)")
-TOKEN_OPERADOR=$(curl -s "http://localhost:8080/token?sub=99999999-9999-4999-8999-999999999999&roles=OPERADOR" | node -e "console.log(JSON.parse(require('fs').readFileSync(0,'utf8')).token)")
+echo "=== 2. Obteniendo JWT RS256 reales desde M1 Keycloak (client_id=${KEYCLOAK_CLIENT_ID}) ==="
+get_token() {
+  local user="$1"
+  local pass="$2"
+  local resp
+  resp=$(curl -s -X POST "$KEYCLOAK_TOKEN_URL" \
+    -H "Content-Type: application/x-www-form-urlencoded" \
+    -d "grant_type=password&client_id=${KEYCLOAK_CLIENT_ID}&username=${user}&password=${pass}")
+  node -e '
+    const d = JSON.parse(process.argv[1]);
+    if (!d.access_token) {
+      console.error("Error pidiendo token a Keycloak:", d);
+      process.exit(1);
+    }
+    process.stdout.write(d.access_token);
+  ' "$resp"
+}
+
+TOKEN_CLIENTE1=$(get_token "cliente1" "cliente1-contrasena-de-desarrollo")
+TOKEN_CLIENTE2=$(get_token "cliente2" "cliente2-contrasena-de-desarrollo")
+TOKEN_CLIENTE3_BLOQUEADO=$(get_token "cliente3" "cliente3-contrasena-de-desarrollo")
+TOKEN_OPERADOR1=$(get_token "operador1" "operador1-contrasena-de-desarrollo")
+TOKEN_CONDUCTOR1=$(get_token "conductor1" "conductor1-contrasena-de-desarrollo")
+echo "  Tokens RS256 obtenidos OK para: cliente1, cliente2, cliente3, operador1, conductor1"
 
 echo ""
-echo "=== 3. Creando clientes de prueba en M2 (http://localhost:8082) ==="
-echo -n "  Cliente ACTIVO (${CLIENTE_ACTIVO}): "
+echo "=== 3. Creando perfiles de prueba en M2 (http://localhost:8082) ==="
+echo -n "  cliente1 ACTIVO (${CLIENTE1_ID}): "
 curl -s -o /dev/null -w "HTTP %{http_code}\n" -X POST "http://localhost:8082/api/v1/clientes" \
-  -H "Authorization: Bearer ${TOKEN_CLIENTE_ACTIVO}" \
+  -H "Authorization: Bearer ${TOKEN_CLIENTE1}" \
   -H "Content-Type: application/json" \
-  -H "Idempotency-Key: seed-cliente-activo-1" \
-  -d '{"nombre":"Pablo","apellido":"Prueba","telefono":"+5493624111111"}'
+  -H "Idempotency-Key: seed-m1-cliente1" \
+  -d '{"nombre":"Cliente","apellido":"Uno","telefono":"+5493624111111"}'
 
-echo -n "  Cliente BLOQUEADO (${CLIENTE_BLOQUEADO}) perfil: "
+echo -n "  cliente2 ACTIVO (${CLIENTE2_ID}): "
 curl -s -o /dev/null -w "HTTP %{http_code}\n" -X POST "http://localhost:8082/api/v1/clientes" \
-  -H "Authorization: Bearer ${TOKEN_CLIENTE_BLOQUEADO}" \
+  -H "Authorization: Bearer ${TOKEN_CLIENTE2}" \
   -H "Content-Type: application/json" \
-  -H "Idempotency-Key: seed-cliente-bloqueado-1" \
-  -d '{"nombre":"Juan","apellido":"Bloqueado","telefono":"+5493624222222"}'
+  -H "Idempotency-Key: seed-m1-cliente2" \
+  -d '{"nombre":"Cliente","apellido":"Dos","telefono":"+5493624222222"}'
 
-echo -n "  Aplicando bloqueo administrativo en M2: "
-curl -s -o /dev/null -w "HTTP %{http_code}\n" -X POST "http://localhost:8082/api/v1/clientes/${CLIENTE_BLOQUEADO}/bloqueos" \
-  -H "Authorization: Bearer ${TOKEN_OPERADOR}" \
+echo -n "  cliente3 perfil (${CLIENTE3_ID}): "
+curl -s -o /dev/null -w "HTTP %{http_code}\n" -X POST "http://localhost:8082/api/v1/clientes" \
+  -H "Authorization: Bearer ${TOKEN_CLIENTE3_BLOQUEADO}" \
   -H "Content-Type: application/json" \
-  -H "Idempotency-Key: seed-bloqueo-1" \
-  -d '{"motivo":"Bloqueo de prueba para test de integración M9 <-> M2"}'
+  -H "Idempotency-Key: seed-m1-cliente3" \
+  -d '{"nombre":"Cliente","apellido":"TresBloqueado","telefono":"+5493624333333"}'
+
+echo -n "  Aplicando bloqueo administrativo a cliente3 en M2: "
+curl -s -o /dev/null -w "HTTP %{http_code}\n" -X POST "http://localhost:8082/api/v1/clientes/${CLIENTE3_ID}/bloqueos" \
+  -H "Authorization: Bearer ${TOKEN_OPERADOR1}" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: seed-m1-bloqueo-cliente3" \
+  -d '{"motivo":"Bloqueo de prueba para test de integración M9 <-> M2 con M1 Keycloak"}'
 
 echo ""
-echo "=== 4. Creando reglas activas de tarifa en M7 (http://localhost:8087) ==="
-echo -n "  Regla AUTO: "
-curl -s -o /dev/null -w "HTTP %{http_code}\n" -X POST "http://localhost:8087/api/v1/tarifas/reglas" \
-  -H "Content-Type: application/json" \
-  -d '{"tipo_vehiculo":"auto","tarifa_base":1500,"precio_por_km":400,"precio_por_minuto":50,"tarifa_minima":2000,"cargo_cancelacion":1000,"activa":true}'
+echo "=== 4. Registrando emails en agenda de M8 (http://localhost:8088 + UserContact) ==="
+# Nota: el realm M1 actual no emite claim `email` en el cliente `m9-front`.
+# Cargamos los correos del realm (cliente1@ejemplo.test, cliente2@ejemplo.test) en UserContact si m8-db está levantado.
+if docker compose -f docker-compose.pruebas.yml exec -T m8-db psql -U postgres -d m8_db -c "
+  INSERT INTO \"UserContact\" (\"userId\", \"role\", \"email\", \"source\", \"createdAt\", \"updatedAt\")
+  VALUES
+    ('${CLIENTE1_ID}', 'CLIENTE', 'cliente1@ejemplo.test', 'TOKEN', NOW(), NOW()),
+    ('${CLIENTE2_ID}', 'CLIENTE', 'cliente2@ejemplo.test', 'TOKEN', NOW(), NOW()),
+    ('c0d00000-0000-4000-8000-000000000001', 'CONDUCTOR', 'conductor1@ejemplo.test', 'TOKEN', NOW(), NOW())
+  ON CONFLICT (\"userId\") DO UPDATE SET \"email\" = EXCLUDED.\"email\", \"updatedAt\" = NOW();
+" >/dev/null 2>&1; then
+  echo "  Agenda M8 (UserContact) poblada OK: cliente1@ejemplo.test, cliente2@ejemplo.test, conductor1@ejemplo.test"
+else
+  echo "  Aviso: no se pudo poblar UserContact vía docker compose exec m8-db"
+fi
 
-echo -n "  Regla MOTO: "
-curl -s -o /dev/null -w "HTTP %{http_code}\n" -X POST "http://localhost:8087/api/v1/tarifas/reglas" \
-  -H "Content-Type: application/json" \
-  -d '{"tipo_vehiculo":"moto","tarifa_base":900,"precio_por_km":250,"precio_por_minuto":30,"tarifa_minima":1200,"cargo_cancelacion":600,"activa":true}'
+echo ""
+echo "=== 5. Verificando reglas activas en M7 (CARGAR_REGLAS_INICIALES=true con grupo-08 M2M) ==="
+TOKEN_M9_M2M=$(curl -s -X POST "$KEYCLOAK_TOKEN_URL" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "grant_type=client_credentials&client_id=grupo-08&client_secret=a57e2c91-6d43-4f08-b315-82c9e7a14630" | \
+  node -e 'const d = JSON.parse(require("fs").readFileSync(0, "utf8")); if (!d.access_token) process.exit(1); process.stdout.write(d.access_token);')
+echo -n "  GET /api/v1/tarifas/reglas (scope tarifas:read): "
+curl -s -o /dev/null -w "HTTP %{http_code}\n" "http://localhost:8087/api/v1/tarifas/reglas" \
+  -H "Authorization: Bearer ${TOKEN_M9_M2M}"
 
 echo ""
 echo "=============================================================================="
-echo "LISTO PARA PROBAR EN EL FRONTEND DE M9:  http://localhost:8089/"
-echo "BANDEJA DE EMAILS REALES DE M8 (Mailpit): http://localhost:8025/"
-echo "CONSOLA RABBITMQ (guest / guest):         http://localhost:15672/"
+echo "FRONTEND M9 CON LOGIN KEYCLOAK REAL (PKCE): http://localhost:5173/"
+echo "FRONTEND M9 + SWAGGER (PUERTO M9):          http://localhost:8089/ y /docs"
+echo "KEYCLOAK M1 ADMIN (admin / admin):          http://localhost:8080/admin"
+echo "BANDEJA DE EMAILS REALES DE M8 (Mailpit):   http://localhost:8025/"
+echo "CONSOLA RABBITMQ (guest / guest):           http://localhost:15672/"
+echo "=============================================================================="
+echo "USUARIOS KEYCLOAK PRECARGADOS PARA PROBAR LOGIN EN http://localhost:5173/:"
+echo "  - cliente1          / cliente1-contrasena-de-desarrollo          (ACTIVO en M2)"
+echo "  - cliente2          / cliente2-contrasena-de-desarrollo          (ACTIVO en M2)"
+echo "  - cliente3          / cliente3-contrasena-de-desarrollo          (BLOQUEADO en M2 -> 422)"
+echo "  - operador1         / operador1-contrasena-de-desarrollo         (OPERADOR -> activar/despacho)"
+echo "  - conductor1        / conductor1-contrasena-de-desarrollo        (CONDUCTOR)"
+echo "  - cliente-operador1 / cliente-operador1-contrasena-de-desarrollo (CLIENTE + OPERADOR)"
 echo "=============================================================================="
 echo ""
-echo "--- JWT CLIENTE ACTIVO (sub=${CLIENTE_ACTIVO}) ---"
-echo "${TOKEN_CLIENTE_ACTIVO}"
+echo "--- JWT cliente1 ACTIVO (sub=${CLIENTE1_ID}) ---"
+echo "${TOKEN_CLIENTE1}"
 echo ""
-echo "--- JWT CLIENTE BLOQUEADO (sub=${CLIENTE_BLOQUEADO}) ---"
-echo "${TOKEN_CLIENTE_BLOQUEADO}"
+echo "--- JWT cliente2 ACTIVO (sub=${CLIENTE2_ID}) ---"
+echo "${TOKEN_CLIENTE2}"
 echo ""
-echo "--- JWT OPERADOR (para activar reservas hacia M5) ---"
-echo "${TOKEN_OPERADOR}"
+echo "--- JWT cliente3 BLOQUEADO (sub=${CLIENTE3_ID}) ---"
+echo "${TOKEN_CLIENTE3_BLOQUEADO}"
+echo ""
+echo "--- JWT operador1 (OPERADOR) ---"
+echo "${TOKEN_OPERADOR1}"
+echo ""
+echo "--- JWT conductor1 (CONDUCTOR) ---"
+echo "${TOKEN_CONDUCTOR1}"
 echo ""

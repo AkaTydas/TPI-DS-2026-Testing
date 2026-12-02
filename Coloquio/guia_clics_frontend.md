@@ -20,6 +20,11 @@ npx ts-node tests/e2e/e2e-server.ts
 2. En el modal **Sesión de usuario**, cuando generes tokens locales, cambiá el campo **`JWKS Mock URL`** a **`http://127.0.0.1:18080`**.
 3. Todo corre en memoria (PostgreSQL/Redis/M2/M4/M5/M7/M8 simulados) — cuando terminás apretás `Ctrl + C`.
 
+### Opción C — Con los 7 módulos reales + Keycloak M1 (`Pruebas/`)
+Si levantaste el entorno completo de integración real siguiendo [Pruebas/README.md](../Pruebas/README.md) (`docker-compose.pruebas.yml` + `./seed-integracion.sh`):
+1. Abrí **`http://localhost:5173/`** *(Keycloak `m9-front` autoriza el puerto `:5173`, mientras que la API y Swagger siguen en `:8089`)*.
+2. Tocá **`Conectar sesión`** → **`Iniciar sesión con Keycloak (M1)`** y logueate con los usuarios reales precargados (`cliente1` / `cliente1-contrasena-de-desarrollo`, `cliente3` bloqueado en M2, `operador1` / `operador1-contrasena-de-desarrollo`, `conductor1` / `conductor1-contrasena-de-desarrollo`).
+
 ---
 
 ## 1. Anatomía rápida de la pantalla
