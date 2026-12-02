@@ -27,6 +27,22 @@ check "M9 Reservas (G8 :8089)" "http://localhost:8089/health"
 check "M9 Front OIDC (:5173)" "http://localhost:5173/config"
 
 echo ""
+echo "=== 1b. Extendiendo vida de tokens en Keycloak M1 local (7200s / 2 hs) ==="
+KEYCLOAK_ADMIN_TOKEN=$(curl -s -X POST "http://localhost:8080/realms/master/protocol/openid-connect/token" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "grant_type=password&client_id=admin-cli&username=${KEYCLOAK_ADMIN:-admin}&password=${KEYCLOAK_ADMIN_PASSWORD:-admin}" | \
+  node -e 'try { const d = JSON.parse(require("fs").readFileSync(0,"utf8")); if (d.access_token) process.stdout.write(d.access_token); } catch {}' || true)
+if [ -n "${KEYCLOAK_ADMIN_TOKEN}" ]; then
+  KC_PUT_CODE=$(curl -s -o /dev/null -w "%{http_code}" -X PUT "http://localhost:8080/admin/realms/ds-2026-realm" \
+    -H "Authorization: Bearer ${KEYCLOAK_ADMIN_TOKEN}" \
+    -H "Content-Type: application/json" \
+    -d '{"accessTokenLifespan":7200,"ssoSessionIdleTimeout":28800,"ssoSessionMaxLifespan":36000}' || true)
+  echo "  Access Token Lifespan configurado en 7200s (2 hs) -> HTTP ${KC_PUT_CODE}"
+else
+  echo "  Aviso: no se pudo autenticar contra Keycloak admin-cli; se mantiene lifespan por defecto"
+fi
+
+echo ""
 echo "=== 2. Obteniendo JWT RS256 reales desde M1 Keycloak (client_id=${KEYCLOAK_CLIENT_ID}) ==="
 get_token() {
   local user="$1"

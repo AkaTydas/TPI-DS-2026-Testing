@@ -87,6 +87,7 @@ Esperá ~20–30 segundos a que **Keycloak M1**, MySQL (M5) y Postgres (M7/M8/M9
 
 El script verifica y configura todo automáticamente:
 - **8/8 endpoints de salud en `HTTP 200`** (`M1 OIDC`, `M2`, `M4`, `M5`, `M7`, `M8`, `M9 :8089/health` y `M9 :5173/config`).
+- **Extiende la duración del login/tokens locales de Keycloak a 2 horas (`7200s`)** vía Admin API (`admin`/`admin`) para no tener que re-loguearse cada 5 minutos durante las pruebas.
 - **Perfiles creados en M2**:
   - `cliente1` (`c1e00000-0000-4000-8000-000000000001`): **ACTIVO**
   - `cliente2` (`c1e00000-0000-4000-8000-000000000002`): **ACTIVO**
