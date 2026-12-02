@@ -6,6 +6,9 @@ Esta carpeta contiene los **3 archivos** necesarios para levantar en local el st
 - `Dockerfile.m5` — Imagen Docker adaptada para M5 (Grupo 4): conserva `prisma` CLI para inicializar MySQL y configura el verificador JWKS/M2M (`grupo-04`) contra Keycloak M1 real sin tocar el repo `2026-04-TPI`.
 - `seed-integracion.sh` — Verifica la salud de los **7 módulos**, obtiene JWT `RS256` reales desde **M1 Keycloak**, crea perfiles activos y un cliente bloqueado en M2, registra correos en M8 y verifica las reglas activas de tarifa/cancelación en M7.
 
+> **¿Querés probar TODOS los escenarios de los 10 integrantes uno por uno (en Discord/ensayo)?**  
+> Abrí **[`guia_pruebas_10_integrantes.md`](./guia_pruebas_10_integrantes.md)**: tiene el checklist completo turno por turno (validaciones, M2/M4/M5/M7/M8, Circuit Breaker, Redis, locks `2x`, webhook, historial y scheduler) sin tener que saltar entre documentos.
+
 ---
 
 ## 1. Requisitos previos
