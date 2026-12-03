@@ -9,6 +9,7 @@ RUN npm ci
 COPY 2026-04-TPI/bd ./bd
 COPY 2026-04-TPI/prisma ./prisma
 COPY 2026-04-TPI/src ./src
+COPY 2026-04-TPI/devops/otel/telemetria.cjs ./devops/otel/telemetria.cjs
 
 # Genera el cliente de Prisma (configurado en bd/prisma7.config.ts)
 RUN npm run db:generate
@@ -21,5 +22,5 @@ RUN printf 'const { obtenerTokenServicio } = require("./tokenServicio");\nmodule
 
 EXPOSE 3001
 
-# Al arrancar: sincroniza tablas en MySQL y levanta M5
-CMD ["sh", "-c", "npx prisma db push --config bd/prisma7.config.ts && exec node src/main.js"]
+# Al arrancar: sincroniza tablas en MySQL y levanta M5 con OpenTelemetry
+CMD ["sh", "-c", "npx prisma db push --config bd/prisma7.config.ts && exec node --require ./devops/otel/telemetria.cjs src/main.js"]

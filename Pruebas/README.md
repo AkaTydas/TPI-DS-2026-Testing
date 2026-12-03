@@ -89,7 +89,8 @@ Esperá ~20–30 segundos a que **Keycloak M1**, MySQL (M5) y Postgres (M7/M8/M9
 ```
 
 El script verifica y configura todo automáticamente:
-- **8/8 endpoints de salud en `HTTP 200`** (`M1 OIDC`, `M2`, `M4`, `M5`, `M7`, `M8`, `M9 :8089/health` y `M9 :5173/config`).
+- **8/8 endpoints + Grafana en `HTTP 200`** (`M1 OIDC`, `M2`, `M4`, `M5`, `M7`, `M8`, `M9 :8089/health`, `M9 :5173/config` y `Grafana OTel :3005`).
+- **Importa automáticamente el tablero de Grafana M9** (`observability/m9-dashboard.json` → `http://localhost:3005/d/m9-reservas-observabilidad`) conectando los 6 módulos de negocio por OpenTelemetry (`Prometheus`, `Tempo`, `Loki`).
 - **Extiende la duración del login/tokens locales de Keycloak a 2 horas (`7200s`)** vía Admin API (`admin`/`admin`) para no tener que re-loguearse cada 5 minutos durante las pruebas.
 - **Perfiles creados en M2**:
   - `cliente1` (`c1e00000-0000-4000-8000-000000000001`): **ACTIVO**
@@ -121,6 +122,7 @@ Para probar el botón real **"Iniciar sesión con Keycloak (M1)"** desde **`http
 | **M9 — Frontend con Login M1 PKCE** | http://localhost:5173/ | **Usar este para loguearse con Keycloak M1** (`m9-front` habilita `:5173`) |
 | **M9 — Frontend Clásico / API (G8)** | http://localhost:8089/ | Puerto estándar de la API M9 (callback M5, Consola QA con JWT manual) |
 | **M9 — Swagger OpenAPI `0.2.0`** | http://localhost:8089/docs | Documentación interactiva de M9 |
+| **Grafana LGTM (OTel)** | http://localhost:3005/d/m9-reservas-observabilidad | Tablero de métricas M9 + Explore **Tempo** (trazas distribuidas M2/M4/M5/M7/M8/M9) y **Loki** (`admin` / `admin`) |
 | **M1 — Keycloak Real (`ds-2026-realm`)** | http://localhost:8080/admin | Consola admin (`admin` / `admin`) + emisor real OIDC/JWKS (`grupo-08`, `m9-front`) |
 | **Mailpit (Bandeja de emails M8)** | http://localhost:8025/ | Ver en vivo los correos HTML reales enviados por M8-G10 |
 | **RabbitMQ Management** | http://localhost:15672/ | Consola del broker (`guest` / `guest`, exchange `movilidad.eventos`) |

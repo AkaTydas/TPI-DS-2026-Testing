@@ -25,6 +25,7 @@ check "M7 Tarifas (G6)" "http://localhost:8087/health"
 check "M8 Notif (G10)" "http://localhost:8088/api/v1/health"
 check "M9 Reservas (G8 :8089)" "http://localhost:8089/health"
 check "M9 Front OIDC (:5173)" "http://localhost:5173/config"
+check "Grafana LGTM (OTel)" "http://localhost:3005/api/health"
 
 echo ""
 echo "=== 1b. Extendiendo vida de tokens en Keycloak M1 local (7200s / 2 hs) ==="
@@ -132,9 +133,42 @@ curl -s -o /dev/null -w "HTTP %{http_code}\n" "http://localhost:8087/api/v1/tari
   -H "Authorization: Bearer ${TOKEN_M9_M2M}"
 
 echo ""
+echo "=== 6. Importando tablero M9 en Grafana (http://localhost:3005) ==="
+DASHBOARD_FILE="../2026-08-TPI/observability/m9-dashboard.json"
+if [ -f "$DASHBOARD_FILE" ]; then
+  for _ in 1 2 3 4 5; do
+    if curl -s -o /dev/null "http://localhost:3005/api/health"; then break; fi
+    sleep 2
+  done
+  DS_JSON=$(curl -s "http://admin:admin@localhost:3005/api/datasources" || echo "[]")
+  PAYLOAD=$(node -e '
+    const fs = require("fs");
+    const raw = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+    let dsList = [];
+    try { dsList = JSON.parse(process.argv[2]); } catch {}
+    const prom = Array.isArray(dsList) ? dsList.find(d => d.type === "prometheus") : null;
+    const loki = Array.isArray(dsList) ? dsList.find(d => d.type === "loki") : null;
+    if (raw.dashboard && Array.isArray(raw.dashboard.panels)) {
+      for (const p of raw.dashboard.panels) {
+        if (p.datasource && p.datasource.type === "prometheus" && prom && prom.uid) p.datasource.uid = prom.uid;
+        if (p.datasource && p.datasource.type === "loki" && loki && loki.uid) p.datasource.uid = loki.uid;
+      }
+    }
+    process.stdout.write(JSON.stringify(raw));
+  ' "$DASHBOARD_FILE" "$DS_JSON" 2>/dev/null || cat "$DASHBOARD_FILE")
+  GF_CODE=$(curl -s -o /dev/null -w "%{http_code}" -X POST "http://admin:admin@localhost:3005/api/dashboards/db" \
+    -H "Content-Type: application/json" \
+    -d "$PAYLOAD" || true)
+  echo "  Dashboard m9-reservas-observabilidad importado -> HTTP ${GF_CODE}"
+else
+  echo "  Aviso: no se encontró ${DASHBOARD_FILE}; omitiendo importación automática"
+fi
+
+echo ""
 echo "=============================================================================="
 echo "FRONTEND M9 CON LOGIN KEYCLOAK REAL (PKCE): http://localhost:5173/"
 echo "FRONTEND M9 + SWAGGER (PUERTO M9):          http://localhost:8089/ y /docs"
+echo "GRAFANA OBSERVABILIDAD (admin / admin):     http://localhost:3005/d/m9-reservas-observabilidad"
 echo "KEYCLOAK M1 ADMIN (admin / admin):          http://localhost:8080/admin"
 echo "BANDEJA DE EMAILS REALES DE M8 (Mailpit):   http://localhost:8025/"
 echo "CONSOLA RABBITMQ (guest / guest):           http://localhost:15672/"

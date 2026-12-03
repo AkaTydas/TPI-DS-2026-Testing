@@ -22,7 +22,8 @@ Ejecutar desde `/home/ArchTydas/UTN/3ro/Desarrollo/TPIposta/2026-08-TPI`:
    - `http://localhost:8089/docs` — Swagger UI (`openapi.yaml`)
    - `http://localhost:8089/health` y `http://localhost:8089/config`
    - `http://localhost:15672/` — RabbitMQ Management (`guest` / `guest`)
-   - *(Opcional si usás `docker-compose.integrado.yml` o `otel`)*: `http://localhost:3005/` — Grafana (`admin` / `admin`)
+   - `http://localhost:3005/d/m9-reservas-observabilidad` — Grafana LGTM (`admin` / `admin`, dashboard M9 + Tempo + Loki + Prometheus con los 6 módulos)
+   - `https://two026-08-tpi-m9-reservas.onrender.com/` — Despliegue Cloud HTTPS en vivo (Render + Neon PostgreSQL TLS)
 5. **Dejar abierta una pestaña extra con [mapa_arquitectura_final.html](./mapa_arquitectura_final.html)** y **VS Code** con `2026-08-TPI` abierto y buscador rápido (`Ctrl+P`) a mano.
 
 ---
@@ -113,8 +114,10 @@ docker compose -f docker-compose.pruebas.yml up --build -d
 ./seed-integracion.sh
 ```
 - **Frontend M9 con Login Keycloak M1 real (PKCE `m9-front`):** `http://localhost:5173/` (`cliente1`, `cliente3` bloqueado, `operador1`, `conductor1`)
+- **Grafana LGTM (Métricas OTel, Trazas Tempo y Logs Loki de los 6 módulos):** `http://localhost:3005/d/m9-reservas-observabilidad` (`admin` / `admin`)
 - **API / Swagger M9:** `http://localhost:8089/` y `http://localhost:8089/docs`
 - **Bandeja real de correos M8 (Mailpit):** `http://localhost:8025/` · **RabbitMQ:** `http://localhost:15672/` · **Keycloak Admin:** `http://localhost:8080/admin`
+- **Apagar y limpiar volúmenes al terminar:** `docker compose -f docker-compose.pruebas.yml down -v`
 - Ver el paso a paso completo de clonado, credenciales y pruebas en **[`Pruebas/README.md`](../Pruebas/README.md)**.
 
 ---
@@ -187,13 +190,19 @@ curl -s -X POST "http://localhost:8080/realms/ds-2026-realm/protocol/openid-conn
   -d "client_secret=${KEYCLOAK_CLIENT_SECRET}"
 ```
 
-### Bloque 1 — Salud y Configuración Pública (`Avril` / `Gabi`)
+### Bloque 1 — Salud y Configuración Pública (`Avril` / `Gabi`) y Deploy Cloud (`Gus`)
 ```bash
-# Salud profunda (PG + Redis + reconexión RabbitMQ)
+# Salud profunda local (PG + Redis + reconexión RabbitMQ)
 curl -i -s "$API/health"
 
 # Config pública para PKCE del frontend
 curl -s "$API/config"
+
+# Verificación Cloud HTTPS en vivo (Render + Neon PostgreSQL TLS, RNF-12 / RNF-18)
+export CLOUD_API="https://two026-08-tpi-m9-reservas.onrender.com"
+curl -si "$CLOUD_API/health"                              # HTTP/2 200, database: "connected" + Strict-Transport-Security (HSTS)
+curl -s -o /dev/null -w "Swagger: HTTP %{http_code}\n" -L "$CLOUD_API/docs"
+curl -s -o /dev/null -w "Sin token: HTTP %{http_code}\n" "$CLOUD_API/reservas"   # HTTP 401 estricta (JWKS RS256)
 ```
 
 ### Bloque 2 — Crear Reserva + Idempotencia `201` / `200` / `409` (`Pablo`)

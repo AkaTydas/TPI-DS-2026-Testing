@@ -77,6 +77,13 @@ services:
       - "1025:1025"
       - "8025:8025" # Bandeja Web de emails de M8: http://localhost:8025
 
+  otel-lgtm:
+    image: grafana/otel-lgtm:latest
+    ports:
+      - "3005:3000"   # Grafana UI: http://localhost:3005 (admin / admin)
+      - "4317:4317"   # OTLP gRPC
+      - "4318:4318"   # OTLP HTTP
+
   # ----------------------------------------------------------------------------
   # M2 — Clientes (Grupo 1) + MongoDB 7
   # ----------------------------------------------------------------------------
@@ -102,6 +109,9 @@ services:
       JWT_AUDIENCE: ""
       EXIGIR_SCOPES: "false"
       CORS_ORIGINS: "*"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
+      OTEL_SERVICE_NAME: m2-clientes-grupo-01
+      OTEL_METRIC_EXPORT_INTERVAL: "10000"
     ports:
       - "8082:8000"
     depends_on:
@@ -111,6 +121,8 @@ services:
         condition: service_healthy
       keycloak:
         condition: service_healthy
+      otel-lgtm:
+        condition: service_started
 
   # ----------------------------------------------------------------------------
   # M4 — Ubicación y Disponibilidad (Grupo 14) + Redis (sin Postgres desde v2)
@@ -126,6 +138,8 @@ services:
       JWT_JWKS_URL: http://keycloak:8080/realms/ds-2026-realm/protocol/openid-connect/certs
       JWT_EMISOR: http://localhost:8080/realms/ds-2026-realm
       JWT_AUDIENCIA: ""
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
+      OTEL_SERVICE_NAME: m4-ubicacion-grupo-14
     ports:
       - "8084:3000"
     depends_on:
@@ -133,6 +147,8 @@ services:
         condition: service_healthy
       keycloak:
         condition: service_healthy
+      otel-lgtm:
+        condition: service_started
 
   # ----------------------------------------------------------------------------
   # M7 — Tarifas, Pagos y Liquidaciones (Grupo 6) + Postgres 16
@@ -163,7 +179,14 @@ services:
       CARGAR_REGLAS_INICIALES: "true"
       PASARELA_WEBHOOK_SECRET: local-dev-webhook-secret
       COMISION_PLATAFORMA: "0.20"
-      OTEL_SDK_DISABLED: "true"
+      OTEL_SDK_DISABLED: "false"
+      OTEL_SERVICE_NAME: m7-tarifas-grupo-06
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: otlp
+      OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED: "true"
     ports:
       - "8087:8000"
     depends_on:
@@ -173,6 +196,8 @@ services:
         condition: service_healthy
       keycloak:
         condition: service_healthy
+      otel-lgtm:
+        condition: service_started
 
   # ----------------------------------------------------------------------------
   # M8 — Notificaciones, Documentos y Soporte (Grupo 10) + Postgres 16 + Mailpit
@@ -216,6 +241,10 @@ services:
       AUTH_SERVICE_ROLE_ALIASES: "solicitud-be,viajes-be,tarifas-be,reservas-be"
       AUTH_KEYCLOAK_CLIENT_IDS: "m8-notificaciones,notificaciones-be,grupo-10,grupo-12,grupo-09,grupo-08"
       AUTH_DEV_TOKEN_PROVIDER_ENABLED: "false"
+      OTEL_SDK_DISABLED: "false"
+      OTEL_SERVICE_NAME: m8-notificaciones-grupo-10
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
     ports:
       - "8088:3000"
     depends_on:
@@ -228,6 +257,8 @@ services:
       keycloak:
         condition: service_healthy
       mailpit:
+        condition: service_started
+      otel-lgtm:
         condition: service_started
 
   # ----------------------------------------------------------------------------
@@ -265,7 +296,14 @@ services:
       JWT_CLAIM_ROLES: roles
       M5_SERVICE_CLIENT_ID: grupo-04
       M5_SERVICE_CLIENT_SECRET: c91a5d72-3e84-4b16-8f20-a6d9c713e542
-      OTEL_SDK_DISABLED: "true"
+      OTEL_SDK_DISABLED: "false"
+      OTEL_SERVICE_NAME: m5-despacho-grupo-04
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: otlp
+      OTEL_METRIC_EXPORT_INTERVAL: "15000"
       M2_URL: http://m2-clientes:8000
       M4_URL: http://m4-ubicacion:3000
       M7_URL: http://m7-tarifas:8000
@@ -280,6 +318,8 @@ services:
         condition: service_healthy
       keycloak:
         condition: service_healthy
+      otel-lgtm:
+        condition: service_started
       m2-clientes:
         condition: service_started
       m4-ubicacion:
@@ -335,7 +375,9 @@ services:
       M7_TARIFAS_URL: http://m7-tarifas:8000
       M8_NOTIFICACIONES_URL: http://m8-notificaciones:3000
       USE_EXTERNAL_MOCKS: "false"
-      OTEL_ENABLED: "false"
+      OTEL_ENABLED: "true"
+      OTEL_SERVICE_NAME: m9-reservas-grupo-08
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
     ports:
       - "8089:8089"
       - "5173:8089" # Permite login PKCE real con m9-front (Keycloak M1 autoriza :5173)
@@ -348,6 +390,8 @@ services:
         condition: service_healthy
       keycloak:
         condition: service_healthy
+      otel-lgtm:
+        condition: service_started
       m2-clientes:
         condition: service_started
       m4-ubicacion:

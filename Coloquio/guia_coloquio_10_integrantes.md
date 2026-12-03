@@ -26,9 +26,10 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
 - [explicacion_avance_tp3.md](../Explicaciones/TPI-Principal/explicacion_avance_tp3.md) — **Resumen de lo nuevo en TP3** (`DB_SSL`, HSTS, `/config`, PKCE `S256`, M7 `409`/`422`, Playwright E2E).
 - [explicacion_commits_auditoria_tp2.md](../Explicaciones/TPI-Principal/explicacion_commits_auditoria_tp2.md) — **Detalle de auditoría y hardening de TP2** (locks, anti-IDOR, M2M, scheduler, RabbitMQ).
 
-> **Cómo practicar en tu compu (2 caminos según lo que quieras repasar):**
+> **Cómo practicar en tu compu (3 caminos según lo que quieras repasar):**
 > - **Modo liviano (sin bajar otros repos, recomendado para ensayar código + clics rápido):** usá `docker compose up -d --build` (o `npx ts-node tests/e2e/e2e-server.ts` sin Docker) desde `2026-08-TPI` siguiendo [chuleta_comandos_coloquio.md](./chuleta_comandos_coloquio.md) y [guia_clics_frontend.md](./guia_clics_frontend.md).
-> - **Modo integración real completo (7 módulos reales + Keycloak M1 + Mailpit):** seguí [Pruebas/README.md](../Pruebas/README.md) y entrá a `http://localhost:5173/` para loguearte con `cliente1` / `operador1` reales de M1 y ver impactos reales en M2, M4, M5, M7 y correos en M8.
+> - **Modo integración real completo (7 módulos reales + Keycloak M1 + Mailpit + Grafana LGTM):** seguí [Pruebas/README.md](../Pruebas/README.md), entrá a `http://localhost:5173/` para loguearte con `cliente1` / `operador1` reales de M1, ver impactos reales en M2, M4, M5, M7, correos en M8 y observabilidad en **Grafana (`http://localhost:3005/`)**.
+> - **Despliegue Cloud HTTPS en vivo (Render + Neon PostgreSQL TLS — 15 seg para `RNF-18` y `RNF-12`):** `https://two026-08-tpi-m9-reservas.onrender.com/` (`/health`, `/docs`, headers HSTS; usa exactamente la misma imagen Docker cambiando solo variables de entorno).
 
 ### Dos ritmos de presentación
 
@@ -293,6 +294,7 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
 #### 4. Qué mostrar en vivo (UI / Consola QA)
 - En **Consola QA**, pulsar `#btnHealth` y mostrar los estados `PostgreSQL`, `Redis`, `RabbitMQ` más el `x-request-id` generado en el banner/consola HTTP.
 - Ejecutar `#btnList` (`page=1&size=5`) y señalar los headers `x-total-count`, `x-page`, `x-page-size`, `x-total-pages` en la consola `#httpConsole`.
+- En **Grafana (`http://localhost:3005/d/m9-reservas-observabilidad`, `admin`/`admin`)**, mostrar el dashboard con métricas OTel en vivo, buscar en **Explore → Tempo** la traza distribuida con `{ span.http.request_id = "..." }` y consultar en **Explore → Loki** los logs JSON de los 6 módulos reales.
 
 #### 5. Guion de exposición + Frase de pase
 > *"Cierro este primer bloque mostrando listado paginado, manejo uniforme de errores y observabilidad. En `ReservationController.listar` validamos `page` y `size` y devolvemos los headers estándar de paginación (`X-Total-Count`, `X-Page`, `X-Page-Size`, `X-Total-Pages`), mientras `ReservationService.listarPorCliente` impide listar viajes ajenos salvo roles autorizados.*
@@ -446,6 +448,7 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
 - Mostrar primero en **Consola QA** que si se aprieta **Activar en M5** con token `CLIENTE` da `403`.
 - Cambiar a **`OPERADOR`**, activar nuestra reserva principal (`POST /reservas/:id/activar`) → muestra `200 OK` con `solicitudDespachoId` asignado.
 - **(Cierre del Anti-IDOR de Gianna):** Volver a un token **`CONDUCTOR`** y repetir `GET /reservas/:id` sobre esa misma reserva → **ahora sí devuelve `200 OK`** en vivo.
+- **Demo Cloud en vivo (15 seg — `RNF-18` / `RNF-12`):** abrir `https://two026-08-tpi-m9-reservas.onrender.com/health` (o correr `curl -si`) mostrando `HTTP/2 200`, `database: "connected"` (Neon PostgreSQL TLS), header `Strict-Transport-Security`, `/docs` y `/reservas` → `401` (validación estricta JWKS `RS256` sin bypass en producción; *nota: si abrís la Consola QA en Render desde el navegador, pausá el adblock si bloquea el `fetch`*). Destacar que es **exactamente la misma imagen Docker** que la demo local.
 
 #### 5. Guion de exposición + Frase de pase
 > *"Pasamos al corazón operativo de M9: activar una reserva programada para que M5 le asigne un chofer (`POST /reservas/:id/activar`). En `reservationRoutes.ts` aplicamos RBAC estricto para que solo `OPERADOR`, `SERVICIO` o `solicitud-be` puedan activarla.*
@@ -459,7 +462,7 @@ Si recién agarrás el proyecto o querés repasar algún concepto antes de estud
 2. **¿La activación pasa automáticamente la reserva a `ACTIVADA`?**
    - *Respuesta:* Depende de la respuesta de M5 / webhook: al enviar despacho guarda `solicitudDespachoId` inmediatamente y el webhook de M5 confirma `ACTIVADA` o `VENCIDA` si no hubo conductor.
 3. **¿Qué necesitaron cambiar en código para llevar PostgreSQL a un proveedor cloud?**
-   - *Respuesta:* Solo parametrizar SSL en `src/config/database.ts` (`DB_SSL` / `sslmode=require` y `connectionTimeoutMillis` de 5000 ms) y `trust proxy` en `src/app.ts`; no hay nada hardcodeado.
+   - *Respuesta:* Solo parametrizar SSL en `src/config/database.ts` (`DB_SSL` / `sslmode=require` y `connectionTimeoutMillis` de 5000 ms) y `trust proxy` en `src/app.ts`; no hay nada hardcodeado. De hecho ya corre en vivo en **Render + Neon PostgreSQL** (`https://two026-08-tpi-m9-reservas.onrender.com`) con esa misma imagen Docker y configuración por variables de entorno sin tocar una línea de código.
 
 #### 7. Material de profundización (Explicaciones y Glosario)
 - [explicacion_commits_alineacion_g9.md](../Explicaciones/TPI-Principal/explicacion_commits_alineacion_g9.md) — Cambio de respuesta de activación al objeto `ReservaDTO` completo para compatibilidad con G9 y M5.
@@ -595,5 +598,5 @@ Si el tribunal dispara una pregunta cruzada o le pregunta a alguien sobre otro a
 | **"¿Qué pasa si M2, M4 o M5 están caídos?"** | `src/clients/httpClient.ts` | `HttpClient.request` (L31), `executeRequest` (L89) | Timeout por `AbortController` (L153), backoff exponencial en transitorios y Circuit Breaker (`opossum`) que devuelve `503`. |
 | **"¿Cómo manejan errores de PostgreSQL (`22P02`, `23505`)?"** | `src/config/database.ts` + `src/middlewares/errorHandler.ts` | `mapDatabaseError` (L58), `errorHandler` (L6) | Mapean códigos SQL (`22P02` UUID inválido, `23505` duplicado) a `AppError` y devuelven `{ codigo, mensaje, detalle }`. |
 | **"¿Cómo sabe el navegador a qué Keycloak redirigir sin hardcodear URLs?"** | `src/routes/healthRoutes.ts` + `public/app.js` | `GET /config` (`publicConfig` L39), `startKeycloakPkceLogin` | El frontend consulta `GET /config` al iniciar y ejecuta Authorization Code + PKCE `S256` contra esa URL/client públicos. |
-| **"¿Cómo aseguran HTTPS y proxys inversos en la nube?"** | `src/app.ts` + `src/config/database.ts` | `trust proxy` / HSTS (L25), `pool` (L92) | Express activa `trust proxy` + header HSTS tras proxy HTTPS, y el pool de Postgres activa TLS con `DB_SSL=true` o `sslmode=require`. |
+| **"¿Cómo aseguran HTTPS y proxys inversos en la nube?"** | `src/app.ts` + `src/config/database.ts` | `trust proxy` / HSTS (L25), `pool` (L92) | Express activa `trust proxy` + header HSTS tras proxy HTTPS, y el pool de Postgres activa TLS con `DB_SSL=true` o `sslmode=require` (verificable en vivo en `https://two026-08-tpi-m9-reservas.onrender.com/health`). |
 | **"¿Qué cobertura de tests automatizados tienen?"** | `tests/` | Jest (`npm test`) + Playwright (`npm run test:e2e`) | **16 suites / 128 tests** unitarios e integración en Jest + **5 flujos E2E** reales en navegador Chromium con Playwright. |

@@ -17,11 +17,12 @@ docker compose -f docker-compose.pruebas.yml up --build -d
 
 > `./seed-integracion.sh` verifica los **7 módulos en `HTTP 200`**, extiende el vencimiento de los tokens locales de Keycloak a **2 horas (`7200s`)**, crea clientes activos/bloqueados en M2, carga los emails en M8 y te imprime los **7 JWT RS256 reales** listos para copiar si hace falta.
 
-### B. Dejar abiertas 4 pestañas en el navegador
+### B. Dejar abiertas 5 pestañas en el navegador
 1. **Frontend M9 con Login PKCE real M1:** `http://localhost:5173/`
 2. **Swagger UI M9 (API OpenAPI `0.2.0`):** `http://localhost:8089/docs`
-3. **Mailpit (Bandeja real de correos M8):** `http://localhost:8025/`
-4. **RabbitMQ Management:** `http://localhost:15672/` *(usuario `guest` / clave `guest`)*
+3. **Grafana Observabilidad (Métricas + Tempo + Loki):** `http://localhost:3005/d/m9-reservas-observabilidad` *(usuario `admin` / clave `admin`)*
+4. **Mailpit (Bandeja real de correos M8):** `http://localhost:8025/`
+5. **RabbitMQ Management:** `http://localhost:15672/` *(usuario `guest` / clave `guest`)*
 
 ### C. Usuarios precargados en Keycloak M1 (`ds-2026-realm`)
 
@@ -226,6 +227,10 @@ Vamos a manejar **4 reservas** con objetivos distintos:
 - [ ] **5.4 Formato de error uniforme (`{ codigo, mensaje, detalle }`):**
   - En **`Consultar por ID (UUID)`** pegá `00000000-0000-4000-8000-000000000099` y tocá **`GET /:id`** (o pasá un texto que no es UUID válido como `abc`).
   - **Esperado:** **`HTTP 404`** (o **`400`** si no es UUID) respetando `{ codigo, mensaje, detalle }`.
+- [ ] **5.5 Ver métricas y trazas distribuidas de los 6 módulos en Grafana (`http://localhost:3005/`):**
+  - Abrí **`http://localhost:3005/d/m9-reservas-observabilidad`** (`admin` / `admin`) → verificá en vivo los contadores de negocio (`reservas_creadas_total`, `reservas_activaciones_total`, `reservas_modificaciones_total`, `reservas_cancelaciones_total`), Throughput HTTP, Latencia p95 y Logs de Loki.
+  - Para ver el salto completo entre microservicios en **Tempo**: menú izquierdo **`Explore`** → datasource **`Tempo`** → pestaña **`Search`** (o **`TraceQL`**) y filtrá por `{ span.http.request_id = "trace-avril-coloquio-01" }` (o por Service Name `m9-reservas-grupo-08` / `m5-despacho-grupo-04`).
+  - **Esperado:** aparece la traza completa con spans de **`m9-reservas-grupo-08`**, **`m2-clientes-grupo-01`**, **`m4-ubicacion-grupo-14`**, **`m7-tarifas-grupo-06`**, **`m8-notificaciones-grupo-10`** y **`m5-despacho-grupo-04`**.
 
 ---
 
@@ -300,8 +305,16 @@ Vamos a manejar **4 reservas** con objetivos distintos:
   - Cambiá de sesión a **`conductor1`** (`conductor1-contrasena-de-desarrollo`).
   - En **`Consola QA`** bloque **2** pegá **`ID_A`** en **`Consultar por ID (UUID)`** → **`GET /:id`**.
   - **Esperado:** ahora sí responde **`HTTP 200 OK`** porque **Reserva A** ya tiene `solicitudDespachoId` asignado.
-- [ ] **8.5 Preparación Cloud (`DB_SSL`):**
-  - Verificar en `2026-08-TPI/src/config/env.ts` (L19–L22) y `src/config/database.ts` que `DB_SSL=true` o `?sslmode=require` habilita TLS automáticamente con timeout de conexión 5s.
+- [ ] **8.5 Preparación Cloud (`DB_SSL`) y verificación en vivo (Render + Neon PostgreSQL TLS):**
+  - En código (`2026-08-TPI/src/config/env.ts` L19–L22 y `src/config/database.ts`), `DB_SSL=true` o `?sslmode=require` habilita TLS automáticamente con timeout de conexión 5s.
+  - Verificá el despliegue Cloud en vivo (misma imagen Docker en **Render** + **Neon PostgreSQL**, sin bypass de seguridad):
+    ```bash
+    curl -si https://two026-08-tpi-m9-reservas.onrender.com/health
+    curl -s -o /dev/null -w "Swagger: HTTP %{http_code}\n" -L https://two026-08-tpi-m9-reservas.onrender.com/docs
+    curl -s -o /dev/null -w "Sin token: HTTP %{http_code}\n" https://two026-08-tpi-m9-reservas.onrender.com/reservas
+    ```
+  - **Esperado:** `/health` devuelve **`HTTP/2 200`** con `"database":"connected"` y header `strict-transport-security: max-age=31536000; includeSubDomains`; `/docs` devuelve `200`; `/reservas` sin JWT devuelve **`HTTP 401`**.
+  - *(Nota de navegador: si abrís `https://two026-08-tpi-m9-reservas.onrender.com/` en la UI y `/health` da `RED ERROR` / `HTTP 0`, pausá el AdBlock / bloqueador de trackers para ese dominio).*
 
 ---
 
