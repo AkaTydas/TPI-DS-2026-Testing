@@ -206,12 +206,23 @@ Vamos a manejar **4 reservas** con objetivos distintos:
     - **`x-total-count`**, **`x-page`**, **`x-page-size`**, **`x-total-pages`**, **`x-request-id`**.
   - Tocá **`Siguiente`** y luego **`Anterior`**.
   - **Esperado:** cambia `page` y los registros paginados con `size=2`.
-- [ ] **5.3 Trazabilidad `X-Request-Id` + Logs JSON estructurados:**
-  ```bash
-  curl -si -H "X-Request-Id: trace-avril-coloquio-01" http://localhost:8089/health | grep -i x-request-id
-  docker compose -f docker-compose.pruebas.yml logs --tail=30 m9-backend | grep "trace-avril-coloquio-01"
-  ```
-  - **Esperado:** el header vuelve igual en la respuesta HTTP y aparece correlacionado en el log JSON de Winston (`m9-backend`).
+- [ ] **5.3 Trazabilidad `X-Request-Id` + Logs JSON estructurados (M9 y M7):**
+  - Eco del header en HTTP (`GET /health` devuelve el header pero no loguea a consola para no llenar stdout con healthchecks):
+    ```bash
+    curl -si -H "X-Request-Id: trace-avril-coloquio-01" http://localhost:8089/health | grep -i x-request-id
+    ```
+  - Para verlo **logueado y propagado entre microservicios**, poné `trace-avril-coloquio-01` en **`X-Request-Id`** dentro del modal **`Conectar sesión`** (al crear/cancelar una reserva desde la UI) o tirá este `POST /reservas`:
+    ```bash
+    TOKEN_C1="<PEGAR_JWT_CLIENTE1>"
+    F_2H=$(date -u -d "+120 minutes" +%Y-%m-%dT%H:%M:%SZ)
+    curl -si -X POST http://localhost:8089/reservas \
+      -H "Authorization: Bearer $TOKEN_C1" -H "Content-Type: application/json" \
+      -H "X-Request-Id: trace-avril-coloquio-01" \
+      -d "{\"clienteId\":\"c1e00000-0000-4000-8000-000000000001\",\"claveIdempotencia\":\"trace-$(date +%s)\",\"origen\":{\"latitud\":-27.4514,\"longitud\":-58.9867,\"direccion\":\"A\"},\"destino\":{\"latitud\":-27.4606,\"longitud\":-58.9839,\"direccion\":\"B\"},\"fechaHora\":\"$F_2H\",\"zonaHoraria\":\"America/Argentina/Buenos_Aires\",\"tipoVehiculo\":\"AUTO\"}" | grep -i x-request-id
+
+    docker compose -f docker-compose.pruebas.yml logs --tail=30 m9-backend m7-tarifas | grep "trace-avril-coloquio-01"
+    ```
+  - **Esperado:** el header `x-request-id: trace-avril-coloquio-01` vuelve en la respuesta HTTP **y** aparece correlacionado tanto en el log JSON de **`m9-backend`** (`"requestId"`) como en el de **`m7-tarifas`** (`"request_id"`).
 - [ ] **5.4 Formato de error uniforme (`{ codigo, mensaje, detalle }`):**
   - En **`Consultar por ID (UUID)`** pegá `00000000-0000-4000-8000-000000000099` y tocá **`GET /:id`** (o pasá un texto que no es UUID válido como `abc`).
   - **Esperado:** **`HTTP 404`** (o **`400`** si no es UUID) respetando `{ codigo, mensaje, detalle }`.
