@@ -20,6 +20,10 @@ test-results/
 npm-debug.log*
 yarn-debug.log*
 
+# Tokens generados en runtime para pruebas locales
+TOKENS_DEMO.md
+**/TOKENS_DEMO.md
+
 # Archivos del sistema y editores
 .DS_Store
 Thumbs.db

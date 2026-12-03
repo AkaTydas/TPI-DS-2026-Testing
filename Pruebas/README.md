@@ -98,7 +98,7 @@ El script verifica y configura todo automáticamente:
   - `cliente3` (`c1e00000-0000-4000-8000-000000000003`): **BLOQUEADO** en M2
 - **Agenda M8 (`UserContact`) poblada** con `cliente1@ejemplo.test`, `cliente2@ejemplo.test` y `conductor1@ejemplo.test` para que Mailpit reciba los correos reales.
 - **Reglas activas en M7** (`CARGAR_REGLAS_INICIALES=true` con `AUTH_DISABLED=false`): crea `auto` (cargo cancelación `800 ARS`) y `moto` (`500 ARS`) verificadas vía M2M `grupo-08`.
-- **7 tokens JWT RS256 reales de M1** impresos en pantalla (`cliente1`, `cliente2`, `cliente3`, `operador1`, `conductor1`, más los tokens M2M `grupo-04` con roles `solicitud-be`/`SERVICIO` para simular el webhook `POST /despacho` y `grupo-08` con roles `reservas-be`/`SERVICIO`) por si querés pegarlos rápido en la `Consola QA`.
+- **Archivo `TOKENS_DEMO.md` generado/sobrescrito automáticamente** en la misma carpeta con bloques individuales listos para copiar en **1 clic** (IDs de clientes/conductor, contraseñas para PKCE, los **7 tokens JWT RS256 reales de M1** y bloque `export` para `curl`; ejecutá `./seed-integracion.sh --print-tokens` si además los querés en stdout).
 
 ### Usuarios precargados en Keycloak M1 (`ds-2026-realm`)
 
